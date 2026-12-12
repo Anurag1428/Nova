@@ -431,6 +431,9 @@ export default function App() {
 
         {activePage === 'home' && (
           <article>
+            <h1 className="sr-only">
+              NOVA Unisex Salon &amp; Makeup Studio — Best Unisex Salon in Vrindavan Colony, Lucknow
+            </h1>
             {/* 3. TWO-STAGE OPENING HERO FILM SEQUENCE (Preserving the exact opening video section the user loved) */}
             <section
               aria-label="Opening Hero"

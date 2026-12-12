@@ -78,8 +78,8 @@ async function main() {
 
   const routeOutputs: Array<{ page: ActivePage; outFile: string }> = [
     { page: 'home', outFile: path.join(distDir, 'index.html') },
-    { page: 'treatments', outFile: path.join(distDir, 'treatments', 'index.html') },
-    { page: 'about', outFile: path.join(distDir, 'about', 'index.html') },
+    { page: 'treatments', outFile: path.join(distDir, 'treatments.html') },
+    { page: 'about', outFile: path.join(distDir, 'about.html') },
   ];
 
   for (const { page, outFile } of routeOutputs) {
