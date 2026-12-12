@@ -193,8 +193,13 @@ export const RollingMarble: React.FC<RollingMarbleProps> = ({
 
     let animationFrameId = 0;
     let timePhase = 0;
+    let isInViewport = true;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const renderFrame = () => {
+      animationFrameId = 0;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(320, rect.width);
@@ -217,14 +222,19 @@ export const RollingMarble: React.FC<RollingMarbleProps> = ({
       const mx = smoothMouseNormRef.current.x;
       const my = smoothMouseNormRef.current.y;
 
-      const R = Math.min(width, height) * 0.215;
+      const isNarrow = width < 560;
+      const R = isNarrow
+        ? Math.min(width * 0.255, height * 0.27)
+        : Math.min(width, height) * 0.215;
       const rollOsc = Math.sin(timePhase * 0.85) * 0.55 + mx * 0.45;
-      const cx = width * 0.49 + rollOsc * (width * 0.028);
-      const cy = height * 0.52 + my * 6;
+      const cx = width * (isNarrow ? 0.5 : 0.49) + rollOsc * (width * 0.025);
+      const cy = height * (isNarrow ? 0.46 : 0.52) + my * 6;
 
-      // Update floating "● Hershita" cursor position
-      const defaultCursorX = cx + R + 38;
-      const defaultCursorY = cy + R * 0.1;
+      // Update floating "● Hershita" cursor position (centered under sphere on narrow screens so it never clips)
+      const defaultCursorX = isNarrow
+        ? Math.max(16, cx - 36)
+        : Math.min(width - 96, cx + R + 38);
+      const defaultCursorY = isNarrow ? cy + R + 28 : cy + R * 0.1;
       const targetX = pointerTargetRef.current ? pointerTargetRef.current.x : defaultCursorX;
       const targetY = pointerTargetRef.current ? pointerTargetRef.current.y : defaultCursorY;
 
@@ -472,15 +482,42 @@ export const RollingMarble: React.FC<RollingMarbleProps> = ({
 
       ctx.restore();
 
-      // Advance roll phase smoothly + decay scroll boost
-      timePhase += 0.013 + scrollBoostRef.current;
-      scrollBoostRef.current *= 0.91;
-
-      animationFrameId = window.requestAnimationFrame(renderFrame);
+      // Advance roll phase smoothly + decay scroll boost when active in viewport
+      if (!prefersReduced && isInViewport) {
+        timePhase += 0.013 + scrollBoostRef.current;
+        scrollBoostRef.current *= 0.91;
+        animationFrameId = window.requestAnimationFrame(renderFrame);
+      }
     };
 
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = entries.some((entry) => entry.isIntersecting);
+              isInViewport = visible;
+              if (visible && !prefersReduced && animationFrameId === 0) {
+                renderFrame();
+              } else if (!visible && animationFrameId !== 0) {
+                window.cancelAnimationFrame(animationFrameId);
+                animationFrameId = 0;
+              }
+            },
+            { rootMargin: '160px 0px' }
+          )
+        : null;
+
+    if (observer) {
+      observer.observe(container);
+    }
+
     renderFrame();
-    return () => window.cancelAnimationFrame(animationFrameId);
+    return () => {
+      observer?.disconnect();
+      if (animationFrameId !== 0) {
+        window.cancelAnimationFrame(animationFrameId);
+      }
+    };
   }, [brandText]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -523,7 +560,7 @@ export const RollingMarble: React.FC<RollingMarbleProps> = ({
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setIsPointerInside(true)}
       onMouseLeave={handleMouseLeave}
-      className={`relative h-[66vh] min-h-[460px] max-h-[700px] w-full overflow-hidden bg-[#D4D3D0] select-none focus-visible:outline-2 focus-visible:outline-[#18224B] ${
+      className={`relative h-[400px] sm:h-[66vh] sm:min-h-[460px] max-h-[700px] w-full overflow-hidden bg-[#D4D3D0] select-none focus-visible:outline-2 focus-visible:outline-[#18224B] ${
         isPointerInside ? 'lg:cursor-none' : 'cursor-pointer'
       }`}
     >

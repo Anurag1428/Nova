@@ -44,6 +44,8 @@ export const NavHoverLink: React.FC<NavHoverLinkProps> = ({
   const dotColorClass =
     variant === 'header-dark-video' ? 'bg-[#E8D5B5]' : 'bg-[#18224B]';
 
+  const displayClass = /\bhidden\b/.test(className) ? '' : 'inline-flex';
+
   return (
     <button
       type="button"
@@ -51,7 +53,7 @@ export const NavHoverLink: React.FC<NavHoverLinkProps> = ({
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
       data-nav-active={isActive ? 'true' : 'false'}
-      className={`group/nav relative inline-flex items-center font-basel cursor-pointer py-1 uppercase whitespace-nowrap shrink-0 transition-colors duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#18224B] ${colorClasses} ${className}`}
+      className={`group/nav relative ${displayClass} items-center font-basel cursor-pointer py-1 uppercase whitespace-nowrap shrink-0 transition-colors duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#18224B] ${colorClasses} ${className}`}
     >
       <span
         aria-hidden="true"

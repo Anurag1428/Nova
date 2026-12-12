@@ -8,6 +8,8 @@ interface MenuDrawerProps {
   onClose: () => void;
   onNavigatePage: (page: ActivePage, sectionId?: string) => void;
   onOpenBooking: () => void;
+  onOpenVipModal?: () => void;
+  vipVoucherAmount?: number;
 }
 
 interface MenuLinkItem {
@@ -31,6 +33,8 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   onClose,
   onNavigatePage,
   onOpenBooking,
+  onOpenVipModal,
+  vipVoucherAmount,
 }) => {
   const [rendered, setRendered] = useState(isOpen);
   const [visible, setVisible] = useState(false);
@@ -150,15 +154,15 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
 
       {/* Right-Side Editorial Sheet */}
       <aside
-        className={`absolute inset-y-0 right-0 md:right-5 w-full max-w-[392px] bg-[#FBF9F5] text-[#18224B] shadow-[-18px_0_48px_rgba(24,34,75,0.07)] flex flex-col justify-between overflow-y-auto transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`absolute inset-y-0 right-0 md:right-5 w-full max-w-[392px] min-h-[100dvh] bg-[#FBF9F5] text-[#18224B] shadow-[-18px_0_48px_rgba(24,34,75,0.07)] flex flex-col justify-between overflow-y-auto overscroll-y-contain safe-pt safe-pb transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           visible ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {/* Top + Middle Editorial Zone */}
-        <div className="flex flex-1 flex-col justify-between px-6 sm:px-7 pt-5 pb-7 gap-10">
+        <div className="flex flex-1 flex-col justify-between px-6 sm:px-7 pt-5 pb-6 sm:pb-7 gap-6 sm:gap-10">
           <div>
             {/* Top-Left Minimalist CLOSE Control */}
-            <div className="flex items-center justify-between pb-10 sm:pb-12">
+            <div className="flex items-center justify-between pb-6 sm:pb-12">
               <button
                 type="button"
                 onClick={onClose}
@@ -198,6 +202,25 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                 </button>
               ))}
             </nav>
+
+            {onOpenVipModal && typeof vipVoucherAmount === 'number' && (
+              <div className="mt-5 pt-4 border-t border-[#18224B]/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenVipModal();
+                  }}
+                  className="w-full cursor-pointer flex items-center justify-between px-3.5 py-2.5 bg-[#18224B] text-[#FBF9F5] border border-[#C5B393] text-[11px] font-basel uppercase tracking-[0.12em] hover:bg-[#24326D] transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <span className="text-[#E8D5B5]">✦</span>
+                    <span>₹{vipVoucherAmount} Welcome Privilege</span>
+                  </span>
+                  <span className="text-[#E8D5B5]">Claim →</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Paired Vertical Salon Portrait + Concise Philosophy Statement */}

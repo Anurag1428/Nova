@@ -15,6 +15,24 @@ export interface PageMeta {
   description: string;
 }
 
+export interface QrQueryParams {
+  offerVip: boolean;
+  categoryId?: string;
+}
+
+/**
+ * Parses lightweight query params (`?offer=vip`, `?category=hair`) for the core 3 pages.
+ */
+export function parseQrQueryParams(search: string = ''): QrQueryParams {
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  const rawCategory = (params.get('category') || '').trim().toLowerCase();
+
+  return {
+    offerVip: (params.get('offer') || '').trim().toLowerCase() === 'vip',
+    categoryId: rawCategory || undefined,
+  };
+}
+
 /**
  * Maps an internal page and optional section anchor to a clean SEO canonical URL path.
  */
@@ -72,33 +90,36 @@ export function getPageMeta(page: ActivePage): PageMeta {
   switch (page) {
     case 'treatments':
       return {
-        title: 'Treatments & Rituals | NOVA Unisex Salon & Makeup Studio Lucknow',
+        title: 'Treatments, Hair & Bridal Menu | NOVA Unisex Salon Lucknow',
         description:
-          'Explore bespoke hair rituals, HydraFacials, couture bridal transformations, and luxury grooming packages at NOVA Unisex Salon in Sector 16, Vrindavan Colony, Lucknow.',
+          'Explore O3+, Kanpeki & Casmara facials, HydraBoost therapy, Keratin & Hair Botox, men’s grooming, nail art, and bridal makeup at NOVA Unisex Salon in Vrindavan Colony, Lucknow.',
       };
     case 'about':
       return {
         title: 'The Sanctuary & Founder Story | NOVA Unisex Salon Lucknow',
         description:
-          'Step inside NOVA Unisex Salon & Makeup Studio: an intimate quiet-luxury sanctuary founded on personalized consultation and clinical skin mastery in Lucknow.',
+          'Step inside NOVA Unisex Salon & Makeup Studio at Kingship by Kahlon, Sector 16, Vrindavan Colony, Lucknow—crafted around personalized consultation and calm mastery.',
       };
     case 'home':
     default:
       return {
-        title: 'NOVA Unisex Salon & Makeup Studio | Luxury Hair, Skin & Bridal Sanctuary Lucknow',
+        title: 'NOVA Unisex Salon & Makeup Studio | Best Salon in Vrindavan Colony, Lucknow',
         description:
-          'An immersive quiet-luxury unisex beauty salon and skin sanctuary in Vrindavan Colony, Lucknow, offering bespoke facials, hair rituals, bridal makeup, and consultations.',
+          'NOVA Unisex Salon & Makeup Studio at Sector 16, Vrindavan Colony, Lucknow. Haircuts, Keratin & Hair Botox, men’s grooming, O3+, Kanpeki, Casmara & HydraBoost facials, and bridal makeup.',
       };
   }
 }
 
+const SITE_ORIGIN = 'https://novasalonlucknow.in';
+
 /**
- * Updates document.title and meta description tags dynamically.
+ * Updates document.title, meta description, canonical URL, and OpenGraph tags dynamically.
  */
 export function updateDocumentMeta(page: ActivePage): void {
   if (typeof document === 'undefined') return;
 
   const meta = getPageMeta(page);
+  const canonicalUrl = `${SITE_ORIGIN}${pageToPath(page)}`;
   document.title = meta.title;
 
   let descMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
@@ -109,11 +130,22 @@ export function updateDocumentMeta(page: ActivePage): void {
   }
   descMeta.content = meta.description;
 
+  let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!canonicalLink) {
+    canonicalLink = document.createElement('link');
+    canonicalLink.rel = 'canonical';
+    document.head.appendChild(canonicalLink);
+  }
+  canonicalLink.href = canonicalUrl;
+
   let ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
   if (ogTitle) ogTitle.content = meta.title;
 
   let ogDesc = document.querySelector<HTMLMetaElement>('meta[property="og:description"]');
   if (ogDesc) ogDesc.content = meta.description;
+
+  let ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+  if (ogUrl) ogUrl.content = canonicalUrl;
 }
 
 /**

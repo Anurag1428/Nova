@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { SALON_CONFIG } from '../data/salonData';
 
 export interface LiveVipPromotionSettings {
   voucherAmount: number;
@@ -16,61 +15,47 @@ export const DEFAULT_VIP_SETTINGS: LiveVipPromotionSettings = {
 };
 
 let cachedSettings: LiveVipPromotionSettings = { ...DEFAULT_VIP_SETTINGS };
-let hasFetched = false;
 
 /**
- * Fetches the live promotional settings (amount, code, active status) from Airtable.
- * If offline or unconfigured, falls back immediately to default values (₹500 / NOVA-VIP500).
+ * Fetches public live promotional settings from the server proxy (`/api/settings`),
+ * keeping Airtable credentials strictly server-side.
+ * Falls back safely to default values (₹500 / NOVA-VIP500) in non-browser or offline environments.
  */
 export async function fetchLiveSalonSettings(): Promise<LiveVipPromotionSettings> {
-  const airtableConfig = (SALON_CONFIG as any)?.integrations?.airtable;
-  const token = airtableConfig?.token;
-  const baseId = airtableConfig?.baseId;
-  const settingsTableId = airtableConfig?.settingsTableId || 'tblFhgDOcFoqyKjAT';
-
-  if (!token || !baseId || !settingsTableId) {
+  if (typeof window === 'undefined') {
     return DEFAULT_VIP_SETTINGS;
   }
 
   try {
-    const res = await fetch(`https://api.airtable.com/v0/${baseId}/${settingsTableId}?maxRecords=5`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+    const res = await fetch('/api/settings', {
+      headers: { Accept: 'application/json' },
     });
 
     if (!res.ok) {
       return DEFAULT_VIP_SETTINGS;
     }
 
-    const data = await res.json();
-    const vipRow = data.records?.find(
-      (r: any) =>
-        r.fields?.['Setting Key'] === 'VIP Welcome Credit' ||
-        r.fields?.['Voucher Amount'] !== undefined
-    ) || data.records?.[0];
-
-    if (!vipRow || !vipRow.fields) {
-      return DEFAULT_VIP_SETTINGS;
-    }
-
-    const rawAmount = vipRow.fields['Voucher Amount'];
-    const amount = typeof rawAmount === 'number' && rawAmount > 0 ? rawAmount : 500;
-    const code = vipRow.fields['Voucher Code'] || `NOVA-VIP${amount}`;
-    const isActive = vipRow.fields['Popup Active'] !== false;
+    const data = (await res.json()) as Partial<LiveVipPromotionSettings>;
+    const amount =
+      typeof data.voucherAmount === 'number' && data.voucherAmount > 0
+        ? data.voucherAmount
+        : 500;
+    const code =
+      typeof data.voucherCode === 'string' && data.voucherCode.trim()
+        ? data.voucherCode.trim()
+        : `NOVA-VIP${amount}`;
+    const isActive = data.isPopupActive !== false;
 
     const result: LiveVipPromotionSettings = {
       voucherAmount: amount,
       voucherCode: code,
       isPopupActive: isActive,
-      loadedFromAirtable: true,
+      loadedFromAirtable: Boolean(data.loadedFromAirtable),
     };
 
     cachedSettings = result;
-    hasFetched = true;
     return result;
-  } catch (err) {
-    console.warn('Failed to load live salon settings from Airtable; using default values', err);
+  } catch {
     return DEFAULT_VIP_SETTINGS;
   }
 }

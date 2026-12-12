@@ -46,6 +46,13 @@ const CATEGORY_SANCTUARY_FILMS: Record<string, MediaAssetConfig> = {
     alt: 'Warm restorative botanical facial ritual inside NOVA private sanctuary',
     focalPoint: 'center center',
   },
+  hair: {
+    id: 'booking-film-hair',
+    enableVideo: false,
+    posterPath: '/images/salon-wash-suite.jpg',
+    alt: 'NOVA hair wash lounge and unisex hair styling suite at Kingship by Kahlon',
+    focalPoint: 'center center',
+  },
   nails: {
     id: 'booking-film-nails',
     videoPath: '/videos/approach-4.mp4',
@@ -89,6 +96,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   initialNotes,
   onClose,
   onBookingConfirmed,
+  savedBookings = [],
 }) => {
   const liveSettings = useLiveSalonSettings();
   const defaultCategory = initialCategoryId || SALON_CONFIG.treatmentCategories[0].id;
@@ -110,17 +118,21 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
   const [errors, setErrors] = useState<BookingValidationErrors>({});
   const [latestConfirmed, setLatestConfirmed] = useState<ConfirmedDemoBooking | null>(null);
+  const [activeView, setActiveView] = useState<'form' | 'saved'>('form');
   const [copied, setCopied] = useState(false);
   const [sentViaWhatsApp, setSentViaWhatsApp] = useState(false);
   const [showMessagePreview, setShowMessagePreview] = useState(false);
+  const [websiteTrap, setWebsiteTrap] = useState('');
 
-  // Stable refs to prevent render loops while maintaining auto-capture
+  // Stable refs to prevent render loops while maintaining auto-capture & bot timing guards
   const currentLeadIdRef = useRef<string | null>(null);
   const autoDispatchedDraftPhoneRef = useRef<string>('');
+  const openedAtRef = useRef<number>(Date.now());
 
   // Sync incoming preset values whenever modal opens or props change
   useEffect(() => {
     if (isOpen) {
+      const hasExplicitPreset = Boolean(initialCategoryId || initialRitualId || initialNotes);
       const catId = initialCategoryId || form.categoryId || SALON_CONFIG.treatmentCategories[0].id;
       const rituals = getCategoryServices(catId);
       const ritId =
@@ -139,12 +151,16 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       }));
       setErrors({});
       setLatestConfirmed(null);
+      setActiveView(!hasExplicitPreset && savedBookings.length > 0 ? 'saved' : 'form');
       setSentViaWhatsApp(false);
       setCopied(false);
       setShowMessagePreview(false);
+      setWebsiteTrap('');
       currentLeadIdRef.current = null;
+      autoDispatchedDraftPhoneRef.current = '';
+      openedAtRef.current = Date.now();
     }
-  }, [isOpen, initialCategoryId, initialRitualId, initialClientName, initialClientPhone, initialNotes, upcomingDates]);
+  }, [isOpen, initialCategoryId, initialRitualId, initialClientName, initialClientPhone, initialNotes, upcomingDates, savedBookings.length]);
 
   // Lock body scroll when open and bind Escape key
   useEffect(() => {
@@ -164,11 +180,15 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     };
   }, [isOpen, onClose]);
 
-  // Real-time Keystroke Auto-Capture to Airtable CRM without state-loop
+  // Real-time Keystroke Auto-Capture to server proxy without state-loop (guarded by honeypot & timing)
   useEffect(() => {
+    if (!isOpen || websiteTrap.trim().length > 0) return;
     const cleanPhone = form.clientPhone.replace(/\D/g, '');
     if (cleanPhone.length >= 10 && !latestConfirmed) {
       const timer = window.setTimeout(async () => {
+        if (websiteTrap.trim().length > 0) return;
+        const elapsedMs = Date.now() - openedAtRef.current;
+        if (elapsedMs < 350) return;
         if (autoDispatchedDraftPhoneRef.current === cleanPhone) return;
         autoDispatchedDraftPhoneRef.current = cleanPhone;
 
@@ -200,15 +220,15 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         currentLeadIdRef.current = draftLead.id;
 
         try {
-          await dispatchLeadNotification(draftLead);
+          await dispatchLeadNotification(draftLead, { honeypot: websiteTrap, elapsedMs });
         } catch {
           // Non-blocking
         }
-      }, 700);
+      }, 900);
 
       return () => window.clearTimeout(timer);
     }
-  }, [form.clientName, form.clientPhone, form.clientEmail, form.preferredDate, form.preferredTime, form.ritualId, form.categoryId, form.notes, latestConfirmed]);
+  }, [isOpen, websiteTrap, form.clientName, form.clientPhone, form.clientEmail, form.preferredDate, form.preferredTime, form.ritualId, form.categoryId, form.notes, latestConfirmed]);
 
   if (!isOpen) return null;
 
@@ -235,6 +255,14 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const record = createBookingRecord(form);
+
+    // Silently short-circuit automated bot submissions that filled the hidden trap
+    if (websiteTrap.trim().length > 0) {
+      setLatestConfirmed(record);
+      return;
+    }
+
     const cleanPhone = form.clientPhone.replace(/\D/g, '');
     const validationErrors: BookingValidationErrors = {};
 
@@ -256,11 +284,34 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       return;
     }
 
-    const record = createBookingRecord(form);
-    const captured = captureBookingLead(record, 'confirmed_on_site');
+    const elapsedMs = Date.now() - openedAtRef.current;
+    const captured = captureBookingLead(record, 'confirmed_on_site', {
+      existingLeadId: currentLeadIdRef.current,
+      honeypot: websiteTrap,
+      elapsedMs,
+    });
     currentLeadIdRef.current = captured.id;
     setLatestConfirmed(record);
     onBookingConfirmed(record);
+  };
+
+  const handleWhatsAppSentClick = () => {
+    if (!latestConfirmed) return;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(generateWhatsAppMessageText(latestConfirmed)).catch(() => {});
+    }
+    if (currentLeadIdRef.current && websiteTrap.trim().length === 0) {
+      const updated = updateLeadStatus(currentLeadIdRef.current, 'dispatched_whatsapp');
+      if (updated) {
+        dispatchLeadNotification(updated, {
+          honeypot: websiteTrap,
+          elapsedMs: Date.now() - openedAtRef.current,
+        }).catch(() => {});
+      }
+    }
+    setCopied(true);
+    setSentViaWhatsApp(true);
+    window.setTimeout(() => setCopied(false), 3000);
   };
 
   const hasVipApplied = Boolean(form.notes && /VIP|Welcome Privilege/i.test(form.notes));
@@ -273,12 +324,12 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       data-testid="booking-sanctuary-modal"
       className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 md:p-6 bg-black/60 backdrop-blur-xs text-[#18224B] animate-fade-in"
     >
-      <div className="relative flex flex-col lg:flex-row h-full sm:h-auto sm:max-h-[92vh] w-full max-w-5xl bg-[#FBF9F5] border border-[#18224B]/15 shadow-2xl overflow-hidden">
+      <div className="relative flex flex-col lg:flex-row h-[100dvh] sm:h-auto sm:max-h-[92dvh] w-full max-w-5xl bg-[#FBF9F5] border border-[#18224B]/15 shadow-2xl overflow-hidden">
         
         {/* LEFT ATMOSPHERIC CANVAS (Editorial Film + Selected Dossier) */}
         <aside
           aria-label="Selected Ritual Visual Atmosphere"
-          className="relative h-40 sm:h-48 lg:h-auto lg:w-[40%] shrink-0 overflow-hidden bg-[#18224B] text-[#FBF9F5]"
+          className="relative min-h-[132px] sm:min-h-[180px] lg:min-h-0 lg:w-[40%] shrink-0 overflow-hidden bg-[#18224B] text-[#FBF9F5]"
         >
           <div key={activeCategory.id} className="absolute inset-0">
             <MediaSlot
@@ -329,7 +380,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         </aside>
 
         {/* RIGHT INTERACTIVE BOOKING FLOW */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 lg:p-9 flex flex-col justify-between">
+        <div className="flex-1 overflow-y-auto overscroll-y-contain p-5 sm:p-7 lg:p-9 safe-pb flex flex-col justify-between">
           <div>
             {/* Header */}
             <div className="flex items-start justify-between border-b border-[#18224B]/10 pb-4 mb-6">
@@ -341,7 +392,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                   id="booking-drawer-title"
                   className="font-serif-editorial text-2xl sm:text-3xl font-light text-[#18224B] tracking-[-0.02em] mt-0.5"
                 >
-                  {latestConfirmed ? 'Consultation Invitation' : 'Reserve Your Ritual'}
+                  {latestConfirmed
+                    ? 'Consultation Invitation'
+                    : activeView === 'saved' && savedBookings.length > 0
+                      ? 'Your Consultation Requests'
+                      : 'Reserve Your Ritual'}
                 </h2>
               </div>
               <button
@@ -354,14 +409,79 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               </button>
             </div>
 
-            {hasVipApplied && !latestConfirmed && (
+            {savedBookings.length > 0 && !latestConfirmed && (
+              <div className="mb-5 flex gap-2 border-b border-[#18224B]/10 pb-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveView('form')}
+                  className={`px-3.5 py-1.5 text-[11px] font-basel uppercase tracking-[0.1em] border cursor-pointer transition-colors ${
+                    activeView === 'form'
+                      ? 'bg-[#18224B] text-[#FBF9F5] border-[#18224B]'
+                      : 'bg-white text-[#18224B]/70 border-[#18224B]/20 hover:text-[#18224B]'
+                  }`}
+                >
+                  New Booking
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('saved')}
+                  className={`px-3.5 py-1.5 text-[11px] font-basel uppercase tracking-[0.1em] border cursor-pointer transition-colors ${
+                    activeView === 'saved'
+                      ? 'bg-[#18224B] text-[#FBF9F5] border-[#18224B]'
+                      : 'bg-white text-[#18224B]/70 border-[#18224B]/20 hover:text-[#18224B]'
+                  }`}
+                >
+                  Saved Requests ({savedBookings.length})
+                </button>
+              </div>
+            )}
+
+            {hasVipApplied && !latestConfirmed && activeView === 'form' && (
               <div className="mb-5 flex items-center gap-2 p-3 bg-[#C5B393]/15 border border-[#C5B393] text-xs font-basel text-[#18224B]">
                 <span className="text-[#9E7F4F] font-bold">✦ VIP PRIVILEGE:</span>
                 <span>Your ₹{liveSettings.voucherAmount} welcome credit voucher will be automatically applied at reception!</span>
               </div>
             )}
 
-            {latestConfirmed ? (
+            {!latestConfirmed && activeView === 'saved' && savedBookings.length > 0 ? (
+              <div className="space-y-4">
+                {savedBookings.map((booking) => (
+                  <div
+                    key={booking.referenceCode + booking.createdAtIso}
+                    className="border border-[#C5B393] bg-[#F6F1E9] p-5 space-y-3"
+                  >
+                    <div className="flex items-center justify-between border-b border-[#18224B]/10 pb-2.5">
+                      <span className="font-serif-editorial text-lg text-[#18224B]">
+                        {booking.ritualName}
+                      </span>
+                      <span className="font-mono-tabular text-[11px] font-bold text-[#18224B]">
+                        {booking.referenceCode}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs font-basel text-[#18224B]/75">
+                      <span>{booking.preferredDate} · {booking.preferredTime}</span>
+                      <span className="text-right font-mono-tabular">{booking.duration}</span>
+                    </div>
+                    <a
+                      href={getWhatsAppUrlForDevice(booking, SALON_CONFIG.contact.phoneHref)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-2 py-3 text-[11px] uppercase tracking-[0.12em] bg-[#10B981] text-white hover:bg-[#059669] transition-colors font-medium"
+                    >
+                      <span>Send via WhatsApp</span>
+                      <span>→</span>
+                    </a>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setActiveView('form')}
+                  className="w-full py-3.5 text-xs font-basel uppercase tracking-[0.14em] bg-[#18224B] text-[#FBF9F5] hover:bg-[#233168] transition-colors cursor-pointer"
+                >
+                  + Book Another Ritual
+                </button>
+              </div>
+            ) : latestConfirmed ? (
               /* SUCCESS STATE: LETTERPRESS INVITATION CARD */
               <div className="space-y-6">
                 <div className="border border-[#C5B393] bg-[#F6F1E9] p-6 space-y-4">
@@ -373,23 +493,23 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                   </div>
 
                   <dl className="space-y-2.5 text-xs font-basel">
-                    <div className="flex justify-between">
-                      <dt className="text-[#18224B]/60">Ritual:</dt>
-                      <dd className="font-semibold text-[#18224B]">{latestConfirmed.ritualName}</dd>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-[#18224B]/60 shrink-0">Ritual:</dt>
+                      <dd className="font-semibold text-[#18224B] text-right">{latestConfirmed.ritualName}</dd>
                     </div>
-                    <div className="flex justify-between">
-                      <dt className="text-[#18224B]/60">Schedule:</dt>
-                      <dd className="font-mono-tabular text-[#18224B]">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-[#18224B]/60 shrink-0">Schedule:</dt>
+                      <dd className="font-mono-tabular text-[#18224B] text-right">
                         {latestConfirmed.preferredDate} at {latestConfirmed.preferredTime}
                       </dd>
                     </div>
-                    <div className="flex justify-between">
-                      <dt className="text-[#18224B]/60">Guest:</dt>
-                      <dd className="text-[#18224B] font-medium">{latestConfirmed.clientName} ({latestConfirmed.clientPhone})</dd>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-[#18224B]/60 shrink-0">Guest:</dt>
+                      <dd className="text-[#18224B] font-medium text-right">{latestConfirmed.clientName} ({latestConfirmed.clientPhone})</dd>
                     </div>
                     {latestConfirmed.notes && (
-                      <div className="flex justify-between">
-                        <dt className="text-[#18224B]/60">Notes:</dt>
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-[#18224B]/60 shrink-0">Notes:</dt>
                         <dd className="text-[#18224B]/80 max-w-[240px] text-right">{latestConfirmed.notes}</dd>
                       </div>
                     )}
@@ -399,20 +519,10 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 {/* Primary WhatsApp Action */}
                 <div className="space-y-2">
                   <a
-                    href={getWhatsAppUrlForDevice(latestConfirmed, '917275256535')}
+                    href={getWhatsAppUrlForDevice(latestConfirmed, SALON_CONFIG.contact.phoneHref)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => {
-                      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                        navigator.clipboard.writeText(generateWhatsAppMessageText(latestConfirmed)).catch(() => {});
-                      }
-                      if (currentLeadIdRef.current) {
-                        updateLeadStatus(currentLeadIdRef.current, 'dispatched_whatsapp');
-                      }
-                      setCopied(true);
-                      setSentViaWhatsApp(true);
-                      window.setTimeout(() => setCopied(false), 3000);
-                    }}
+                    onClick={handleWhatsAppSentClick}
                     className="w-full inline-flex items-center justify-center gap-3 px-6 py-4 text-xs uppercase tracking-[0.14em] bg-[#10B981] text-white hover:bg-[#059669] transition-all font-medium cursor-pointer shadow-sm"
                   >
                     <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
@@ -422,21 +532,23 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     <span>→</span>
                   </a>
                   <p className="text-[11px] text-center text-[#18224B]/60 font-basel">
-                    Front Desk Reception: <span className="font-semibold">+91 72752 56535</span>
+                    Front Desk Reception: <span className="font-semibold">{SALON_CONFIG.contact.phoneDisplay}</span>
                   </p>
                 </div>
 
-                <div className="flex gap-3">
+                <div className="hidden md:flex gap-3">
                   <a
-                    href={generateWhatsAppWebUrl(latestConfirmed, '917275256535')}
+                    href={generateWhatsAppWebUrl(latestConfirmed, SALON_CONFIG.contact.phoneHref)}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={handleWhatsAppSentClick}
                     className="flex-1 text-center py-2.5 text-[11px] font-basel uppercase tracking-[0.08em] border border-[#18224B]/20 bg-white hover:bg-[#18224B] hover:text-white transition-colors"
                   >
                     🌐 WhatsApp Web
                   </a>
                   <a
-                    href={generateWhatsAppDesktopAppUrl(latestConfirmed, '917275256535')}
+                    href={generateWhatsAppDesktopAppUrl(latestConfirmed, SALON_CONFIG.contact.phoneHref)}
+                    onClick={handleWhatsAppSentClick}
                     className="flex-1 text-center py-2.5 text-[11px] font-basel uppercase tracking-[0.08em] border border-[#18224B]/20 bg-white hover:bg-[#18224B] hover:text-white transition-colors"
                   >
                     💻 WhatsApp App
@@ -454,13 +566,24 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             ) : (
               /* STREAMLINED SINGLE-FLOW BOOKING FORM */
               <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                {/* Invisible anti-bot honeypot field (never filled by real humans) */}
+                <input
+                  type="text"
+                  name="company_website"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={websiteTrap}
+                  onChange={(e) => setWebsiteTrap(e.target.value)}
+                  className="fixed -left-[9999px] top-0 h-0 w-0 opacity-0 pointer-events-none"
+                />
                 
                 {/* 1. Category Tabs */}
                 <div>
                   <label className="block font-basel text-[10.5px] uppercase tracking-[0.14em] text-[#18224B]/70 mb-2">
                     1. Select Modality
                   </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {SALON_CONFIG.treatmentCategories.map((cat) => {
                       const isSelected = cat.id === form.categoryId;
                       return (
@@ -503,9 +626,21 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                             <span className="font-serif-editorial text-base text-[#18224B] block font-normal">
                               {r.name}
                             </span>
-                            <span className="text-[11px] text-[#18224B]/60 font-basel block truncate mt-0.5">
+                            <span className={`text-[11px] text-[#18224B]/65 font-basel block mt-0.5 leading-relaxed ${isSelected ? '' : 'line-clamp-2'}`}>
                               {r.summary}
                             </span>
+                            {isSelected && r.includes && r.includes.length > 0 && (
+                              <span className="mt-2 flex flex-wrap gap-1.5">
+                                {r.includes.map((inc) => (
+                                  <span
+                                    key={inc}
+                                    className="font-basel text-[10px] px-2 py-0.5 bg-[#F4EFE6] text-[#18224B]/80 border border-[#18224B]/10"
+                                  >
+                                    {inc}
+                                  </span>
+                                ))}
+                              </span>
+                            )}
                           </div>
                           <div className="text-right shrink-0">
                             {r.examplePrice ? (
@@ -533,7 +668,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     <select
                       value={form.preferredDate}
                       onChange={(e) => setForm((p) => ({ ...p, preferredDate: e.target.value }))}
-                      className="w-full bg-white border border-[#18224B]/20 px-3 py-2.5 text-xs font-basel text-[#18224B] focus:border-[#18224B] focus:outline-none"
+                      className="w-full bg-white border border-[#18224B]/20 px-3 py-2.5 text-base sm:text-xs font-basel text-[#18224B] focus:border-[#18224B] focus:outline-none"
                     >
                       {upcomingDates.map((d) => (
                         <option key={d.iso} value={d.iso}>
@@ -551,7 +686,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     <select
                       value={form.preferredTime}
                       onChange={(e) => setForm((p) => ({ ...p, preferredTime: e.target.value }))}
-                      className="w-full bg-white border border-[#18224B]/20 px-3 py-2.5 text-xs font-basel text-[#18224B] focus:border-[#18224B] focus:outline-none"
+                      className="w-full bg-white border border-[#18224B]/20 px-3 py-2.5 text-base sm:text-xs font-basel text-[#18224B] focus:border-[#18224B] focus:outline-none"
                     >
                       {AVAILABLE_TIME_SLOTS.map((slot) => (
                         <option key={slot} value={slot}>
@@ -606,13 +741,13 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                           type="tel"
                           autoComplete="tel"
                           inputMode="tel"
-                          placeholder="82992 32511"
+                          placeholder="98765 43210"
                           value={form.clientPhone}
                           onChange={(e) => {
                             setForm((p) => ({ ...p, clientPhone: e.target.value }));
                             setErrors((prev) => ({ ...prev, clientPhone: undefined }));
                           }}
-                          className="flex-1 bg-white border border-[#18224B]/20 px-3 py-2 text-base sm:text-xs font-mono text-[#18224B] focus:border-[#18224B] focus:outline-none"
+                          className="min-w-0 w-full flex-1 bg-white border border-[#18224B]/20 px-3 py-2 text-base sm:text-xs font-mono text-[#18224B] focus:border-[#18224B] focus:outline-none"
                         />
                       </div>
                       {errors.clientPhone && (
@@ -647,7 +782,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     <span>→</span>
                   </button>
                   <p className="text-[10.5px] text-center text-[#18224B]/55 font-basel mt-2">
-                    Instant Auto-Capture · We confirm every reservation personally on +91 72752 56535
+                    Instant Auto-Capture · We confirm every reservation personally on {SALON_CONFIG.contact.phoneDisplay}
                   </p>
                 </div>
 

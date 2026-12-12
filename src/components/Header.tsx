@@ -3,12 +3,16 @@ import { InteractiveNovaWordmark } from './InteractiveNovaWordmark';
 import { MenuDrawer } from './MenuDrawer';
 import { NavHoverLink } from './NavHoverLink';
 
-export type ActivePage = 'home' | 'treatments' | 'about';
+import { ActivePage } from '../utils/routes';
+
+export type { ActivePage };
 
 interface HeaderProps {
   activePage: ActivePage;
   onNavigatePage: (page: ActivePage, sectionId?: string) => void;
   onOpenBooking: (categoryId?: string, ritualId?: string) => void;
+  onOpenVipModal?: () => void;
+  vipVoucherAmount?: number;
   bookingCount: number;
 }
 
@@ -16,6 +20,8 @@ export const Header: React.FC<HeaderProps> = ({
   activePage,
   onNavigatePage,
   onOpenBooking,
+  onOpenVipModal,
+  vipVoucherAmount,
   bookingCount,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -26,16 +32,30 @@ export const Header: React.FC<HeaderProps> = ({
     const handleScroll = () => {
       // Home: transition into compact white top header after both full-screen hero stages
       setIsScrolled(window.scrollY > window.innerHeight * 1.88);
-      // Treatments & About: stay transparent ivory while over their full-bleed opening hero media
-      const overTreatmentsHero =
-        activePage === 'treatments' && window.scrollY < window.innerHeight * 1.78;
-      const overAboutHero =
-        activePage === 'about' && window.scrollY < window.innerHeight * 0.86;
-      setIsOverHeroMedia(overTreatmentsHero || overAboutHero);
+      // Treatments & About: stay transparent ivory while the hero still spans under the top bar
+      if (activePage === 'treatments') {
+        const heroEl = document.querySelector<HTMLElement>('[data-testid="treatments-hero"]');
+        const overHero = heroEl
+          ? heroEl.getBoundingClientRect().bottom > 64
+          : window.scrollY < window.innerHeight * 1.78;
+        setIsOverHeroMedia(overHero);
+      } else if (activePage === 'about') {
+        const heroEl = document.querySelector<HTMLElement>('[data-testid="about-hero-section"]');
+        const overHero = heroEl
+          ? heroEl.getBoundingClientRect().bottom > 64
+          : window.scrollY < window.innerHeight * 0.86;
+        setIsOverHeroMedia(overHero);
+      } else {
+        setIsOverHeroMedia(false);
+      }
     };
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('resize', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+    };
   }, [activePage]);
 
   const showCompactBar = isScrolled || activePage !== 'home';
@@ -53,7 +73,7 @@ export const Header: React.FC<HeaderProps> = ({
           Follows 3-Zone Contract: Brand Wordmark — Clean Text Links — Primary Action */}
       <header
         aria-label="Primary Sticky Navigation"
-        className={`fixed top-0 left-0 right-0 z-40 flex items-center justify-between gap-8 px-6 md:px-10 py-4 transition-all duration-500 ${
+        className={`print:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between gap-3 sm:gap-8 px-4 sm:px-6 md:px-10 py-3.5 sm:py-4 transition-all duration-500 ${
           showCompactBar
             ? useLightOverVideo
               ? 'translate-y-0 opacity-100 bg-gradient-to-b from-[#121620]/45 via-[#121620]/15 to-transparent text-[#FBF9F5]'
@@ -107,23 +127,23 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Zone 3: Primary Action in Basel Grotesk */}
-        <div className="font-basel flex items-center gap-5 shrink-0">
+        <div className="font-basel flex items-center gap-3.5 sm:gap-5 shrink-0">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-label="Open navigation menu"
             aria-expanded={menuOpen}
-            className={`font-basel md:hidden cursor-pointer px-2.5 py-1.5 text-[11px] uppercase tracking-[0.04em] whitespace-nowrap shrink-0 transition-colors duration-300 ${
+            className={`font-basel md:hidden cursor-pointer px-2 py-1.5 text-[10.5px] sm:text-[11px] uppercase tracking-[0.04em] whitespace-nowrap shrink-0 transition-colors duration-300 ${
               useLightOverVideo ? 'text-[#FBF9F5]' : 'text-[#18224B]'
             }`}
           >
             Menu
           </button>
           <NavHoverLink
-            label={bookingCount > 0 ? `Book Consultation (${bookingCount})` : 'Book Consultation'}
+            label={bookingCount > 0 ? `Reservations (${bookingCount})` : 'Book Consultation'}
             variant={useLightOverVideo ? 'header-dark-video' : 'header-light'}
             onClick={() => onOpenBooking()}
-            className="text-[11px] tracking-[0.05em]"
+            className="text-[10.5px] sm:text-[11px] tracking-[0.04em] sm:tracking-[0.05em]"
           />
         </div>
       </header>
@@ -135,6 +155,8 @@ export const Header: React.FC<HeaderProps> = ({
         onClose={() => setMenuOpen(false)}
         onNavigatePage={onNavigatePage}
         onOpenBooking={() => onOpenBooking()}
+        onOpenVipModal={onOpenVipModal}
+        vipVoucherAmount={vipVoucherAmount}
       />
     </>
   );

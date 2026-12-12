@@ -4,6 +4,7 @@ import {
   pageToPath,
   pathToRoute,
   getPageMeta,
+  parseQrQueryParams,
 } from './routes';
 
 test('pageToPath generates canonical clean SEO URLs', () => {
@@ -24,6 +25,17 @@ test('pathToRoute resolves clean paths into RouteState', () => {
   assert.deepEqual(pathToRoute('/treatments/', ''), { page: 'treatments', sectionId: undefined });
   assert.deepEqual(pathToRoute('/about', ''), { page: 'about', sectionId: undefined });
   assert.deepEqual(pathToRoute('/about/', ''), { page: 'about', sectionId: undefined });
+});
+
+test('parseQrQueryParams extracts core deep-link params safely', () => {
+  assert.deepEqual(parseQrQueryParams('?offer=vip&category=hair'), {
+    offerVip: true,
+    categoryId: 'hair',
+  });
+  assert.deepEqual(parseQrQueryParams(''), {
+    offerVip: false,
+    categoryId: undefined,
+  });
 });
 
 test('pathToRoute handles case-insensitivity and sub-anchors', () => {
@@ -59,8 +71,9 @@ test('getPageMeta returns rich local SEO metadata with Lucknow keywords', () => 
   assert.ok(homeMeta.description.includes('Vrindavan Colony'));
 
   const treatmentsMeta = getPageMeta('treatments');
-  assert.ok(treatmentsMeta.title.includes('Treatments & Rituals'));
-  assert.ok(treatmentsMeta.description.includes('HydraFacials'));
+  assert.ok(treatmentsMeta.title.includes('NOVA Unisex Salon Lucknow'));
+  assert.ok(treatmentsMeta.description.includes('HydraBoost'));
+  assert.ok(treatmentsMeta.description.includes('Keratin'));
 
   const aboutMeta = getPageMeta('about');
   assert.ok(aboutMeta.title.includes('Sanctuary & Founder'));

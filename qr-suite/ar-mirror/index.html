@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <title>NOVA Studio · Interactive AR Haircuts &amp; Beauty Studio</title>
+  <link rel="stylesheet" href="/shared/nova-qr.css" />
+  <style>
+    .ar-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 58dvh;
+      background: #12182F;
+      border: 1.5px solid var(--gold);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+    canvas#ar-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .ar-split-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #E8D5B5;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      transform: translateX(-50%);
+    }
+    .ar-split-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--navy);
+      border: 2px solid #E8D5B5;
+      color: #E8D5B5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .ar-badges {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+    }
+    .ar-badge {
+      background: rgba(18, 24, 47, 0.82);
+      color: #FBF9F5;
+      padding: 4px 8px;
+      border: 1px solid rgba(232, 213, 181, 0.45);
+      white-space: nowrap;
+    }
+    .ar-face-guide {
+      position: absolute;
+      left: 50%;
+      top: 45%;
+      width: 48%;
+      height: 54%;
+      transform: translate(-50%, -50%);
+      border: 1.5px dashed rgba(232, 213, 181, 0.55);
+      border-radius: 50% 50% 46% 46%;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .ar-face-guide.hidden-guide { opacity: 0; }
+    .drag-mode-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .mode-chip {
+      padding: 8px 9px;
+      border: 1px solid var(--hairline);
+      background: #ffffff;
+      color: var(--navy);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      text-align: center;
+      font-weight: 600;
+    }
+    .mode-chip.active {
+      background: var(--navy);
+      color: var(--bg);
+      border-color: var(--navy);
+    }
+    .ar-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 10px;
+    }
+    .ar-tab {
+      padding: 9px 6px;
+      border: 1px solid var(--hairline);
+      background: var(--soft);
+      color: var(--navy);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ar-tab.active {
+      background: var(--navy);
+      color: var(--gold-light);
+      border-color: var(--navy);
+    }
+    .preset-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 0 4px;
+      scrollbar-width: none;
+    }
+    .preset-strip::-webkit-scrollbar { display: none; }
+    .preset-btn {
+      flex: 0 0 auto;
+      padding: 9px 12px;
+      border: 1px solid var(--hairline);
+      background: #ffffff;
+      color: var(--navy);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      cursor: pointer;
+    }
+    .preset-btn.active {
+      background: var(--navy);
+      color: var(--bg);
+      border-color: var(--navy);
+    }
+    .shade-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .shade-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(24, 34, 75, 0.25);
+      cursor: pointer;
+      padding: 0;
+    }
+    .shade-dot.active {
+      box-shadow: 0 0 0 2px var(--navy);
+      transform: scale(1.1);
+    }
+    .slider-grid {
+      margin-top: 10px;
+      display: grid;
+      gap: 8px;
+    }
+    .ar-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .ar-slider-wrap label {
+      min-width: 72px;
+      color: rgba(24, 34, 75, 0.78);
+    }
+    .ar-slider-wrap input[type="range"] {
+      flex: 1;
+      accent-color: var(--navy);
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    @media (max-width: 390px) {
+      .drag-mode-bar { grid-template-columns: 1fr 1fr; }
+      .drag-mode-bar .btn-surprise { grid-column: span 2; }
+      .ar-tab { font-size: 9.5px; padding: 8px 4px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nova-topbar">
+    <div class="nova-topbar-inner">
+      <a class="nova-brand-lockup" href="/">
+        <span class="nova-brand-name">NOVA</span>
+        <span class="nova-brand-sub">AR Hair &amp; Glow Studio</span>
+      </a>
+      <nav class="nova-nav-pills">
+        <a class="nova-pill" href="/menu/">Menu</a>
+        <a class="nova-pill active" href="/ar-mirror/">AR Mirror</a>
+        <a class="nova-pill" href="/bonus/">₹500 Bonus</a>
+        <a class="nova-pill" href="/tour/">360° Tour</a>
+        <a class="nova-pill" href="/rate/">Rate</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell-narrow">
+    <div class="panel-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+        <div>
+          <span class="eyebrow">QR 02 · Interactive AR Haircuts, Makeup &amp; Glow</span>
+          <h1 class="font-editorial" style="font-size:27px;margin:4px 0 4px;">Try Cuts, Shades &amp; Glow</h1>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-toggle-guide" type="button" class="mode-chip" style="padding:6px 8px;font-size:9.5px;">Guide</button>
+          <button id="btn-reset-fit" type="button" class="mode-chip" style="padding:6px 8px;font-size:9.5px;">↺ Reset</button>
+        </div>
+      </div>
+      <p style="margin:0 0 12px;font-size:12.5px;color:rgba(24,34,75,0.74);">
+        Start live camera (or upload a selfie), pinch/drag/tilt Haircuts &amp; Shades to your face, test Cheek &amp; Lip tints, and export a Before/After Studio Card.
+      </p>
+
+      <div id="ar-stage" class="ar-stage">
+        <canvas id="ar-canvas"></canvas>
+        <div id="ar-face-guide" class="ar-face-guide hidden-guide"></div>
+        <div id="ar-split-line" class="ar-split-line" style="left:52%;">
+          <div class="ar-split-knob">⇆</div>
+        </div>
+        <div class="ar-badges">
+          <span class="ar-badge">Before</span>
+          <span class="ar-badge" id="active-filter-badge">After · Butterfly Layers</span>
+        </div>
+      </div>
+
+      <video id="ar-video" playsinline muted autoplay style="display:none;"></video>
+
+      <div class="drag-mode-bar">
+        <button id="mode-split" type="button" class="mode-chip active">⇆ Drag Before / After</button>
+        <button id="mode-fit" type="button" class="mode-chip">✥ Fit &amp; Pinch Hair</button>
+        <button id="btn-surprise" type="button" class="mode-chip btn-surprise">✦ Surprise Me</button>
+      </div>
+
+      <div class="ar-tabs" role="tablist" aria-label="Try-On Categories">
+        <button type="button" class="ar-tab active" data-tab="haircuts">Haircuts &amp; Beard</button>
+        <button type="button" class="ar-tab" data-tab="glow">Makeup &amp; Glow</button>
+        <button type="button" class="ar-tab" data-tab="lighting">Studio Lighting</button>
+      </div>
+
+      <!-- TAB 1: HAIRCUTS & BEARD -->
+      <section id="tab-haircuts" class="tab-panel">
+        <div class="preset-strip" role="group" aria-label="Unisex Haircuts and Beard">
+          <button type="button" class="preset-btn" data-cut="none">Original Hair</button>
+          <button type="button" class="preset-btn active" data-cut="layers">Butterfly Layers</button>
+          <button type="button" class="preset-btn" data-cut="bob">Keratin Silk Bob</button>
+          <button type="button" class="preset-btn" data-cut="bangs">Curtain Waves</button>
+          <button type="button" class="preset-btn" data-cut="crop">Men’s French Crop</button>
+          <button type="button" class="preset-btn" data-cut="pomp">Taper Pompadour</button>
+          <button type="button" class="preset-btn" data-cut="beard">Beard &amp; Jaw Frame</button>
+        </div>
+
+        <div class="shade-row" aria-label="Hair Color Shades">
+          <span style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.08em;color:rgba(24,34,75,0.75);">Shade:</span>
+          <button type="button" class="shade-dot active" data-shade="espresso" style="background:#2A1C16;" title="Rich Espresso"></button>
+          <button type="button" class="shade-dot" data-shade="caramel" style="background:#9C6231;" title="Caramel Balayage"></button>
+          <button type="button" class="shade-dot" data-shade="chestnut" style="background:#612A2B;" title="Burgundy Chestnut"></button>
+          <button type="button" class="shade-dot" data-shade="ash" style="background:#8E8070;" title="Ash Mocha"></button>
+          <button type="button" class="shade-dot" data-shade="noir" style="background:#131318;" title="Jet Noir"></button>
+          <span id="shade-label" style="font-size:11px;font-weight:600;color:var(--gold-dark);margin-left:auto;">Rich Espresso</span>
+        </div>
+
+        <div class="slider-grid">
+          <div class="ar-slider-wrap">
+            <label for="cut-scale">Cut Size</label>
+            <input id="cut-scale" type="range" min="65" max="145" value="100" />
+            <span id="cut-scale-val" class="font-mono">100%</span>
+          </div>
+          <div class="ar-slider-wrap">
+            <label for="cut-y">Up / Down</label>
+            <input id="cut-y" type="range" min="-25" max="25" value="0" />
+            <span id="cut-y-val" class="font-mono">0%</span>
+          </div>
+          <div class="ar-slider-wrap">
+            <label for="cut-tilt">Head Tilt</label>
+            <input id="cut-tilt" type="range" min="-20" max="20" value="0" />
+            <span id="cut-tilt-val" class="font-mono">0°</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SKIN, BLUSH, LIPS & BRIDAL GLOW -->
+      <section id="tab-glow" class="tab-panel" hidden>
+        <div class="preset-strip" role="group" aria-label="Skin and Bridal Glow Looks">
+          <button type="button" class="preset-btn active" data-preset="hydraboost">HydraBoost Dewy</button>
+          <button type="button" class="preset-btn" data-preset="caramel">Warm Gold Glow</button>
+          <button type="button" class="preset-btn" data-preset="bridal">Bridal Glass-Skin</button>
+          <button type="button" class="preset-btn" data-preset="editorial">Rosy Sculpt</button>
+          <button type="button" class="preset-btn" data-preset="natural">Natural Studio</button>
+        </div>
+        <div class="shade-row" aria-label="Lip and Cheek Tint">
+          <span style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.08em;color:rgba(24,34,75,0.75);">Lip &amp; Blush:</span>
+          <button type="button" class="mode-chip active" data-makeup="off" style="padding:5px 9px;">None</button>
+          <button type="button" class="mode-chip" data-makeup="rose" style="padding:5px 9px;">Soft Rose</button>
+          <button type="button" class="mode-chip" data-makeup="nude" style="padding:5px 9px;">Peach Nude</button>
+          <button type="button" class="mode-chip" data-makeup="bridal" style="padding:5px 9px;">Bridal Berry</button>
+        </div>
+        <div class="slider-grid">
+          <div class="ar-slider-wrap">
+            <label for="ar-intensity">Glow Level</label>
+            <input id="ar-intensity" type="range" min="20" max="100" value="80" />
+            <span id="ar-intensity-val" class="font-mono">80%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: STUDIO LIGHTING & SPARKLE AURA -->
+      <section id="tab-lighting" class="tab-panel" hidden>
+        <div class="preset-strip" role="group" aria-label="Studio Lighting Modes">
+          <button type="button" class="preset-btn active" data-light="sanctuary">Warm Crescent Halo</button>
+          <button type="button" class="preset-btn" data-light="ring">Cool Ring Light</button>
+          <button type="button" class="preset-btn" data-light="sunset">Golden Hour Bronze</button>
+          <button type="button" class="preset-btn" data-light="off">Studio Clean</button>
+        </div>
+        <div class="shade-row" style="margin-top:12px;">
+          <button id="btn-aura-sparkle" type="button" class="mode-chip" style="width:100%;">
+            ✨ Toggle Sanctuary Aura Sparkles (Off)
+          </button>
+        </div>
+      </section>
+
+      <div class="controls-row">
+        <button id="btn-live-cam" type="button" class="btn-primary" style="flex:1 1 165px;width:auto;">
+          Open Selfie Camera
+        </button>
+        <label class="btn-secondary" style="flex:1 1 125px;justify-content:center;">
+          Upload Selfie
+          <input id="ar-upload" type="file" accept="image/*" capture="user" hidden />
+        </label>
+      </div>
+
+      <div class="controls-row" style="margin-top:8px;">
+        <button id="btn-export-split" type="button" class="btn-secondary" style="flex:1 1 150px;">
+          Save Split Card PNG
+        </button>
+        <button id="btn-export-duo" type="button" class="btn-secondary" style="flex:1 1 150px;">
+          Save Side-by-Side Card
+        </button>
+      </div>
+
+      <p id="cam-status" style="margin:10px 0 0;font-size:11.5px;color:rgba(24,34,75,0.65);text-align:center;">
+        Studio Model ready — open your live selfie camera or pinch/drag to try cuts.
+      </p>
+
+      <hr style="border:0;border-top:1px solid var(--hairline);margin:20px 0;" />
+
+      <form id="ar-book-form" style="display:grid;gap:10px;">
+        <span class="eyebrow">Send Selected Cut &amp; Shade to Your Stylist Desk</span>
+        <input id="ar-guest-name" class="field-input" type="text" placeholder="Your Name *" required />
+        <div class="phone-group">
+          <span class="phone-prefix">+91</span>
+          <input id="ar-guest-phone" class="field-input" type="tel" inputmode="tel" placeholder="Mobile Number *" required />
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+          <button id="ar-book-btn" type="submit" class="btn-primary">Lock Style for My Chair →</button>
+          <a class="btn-secondary" href="/tour/">Explore 360° Studio Tour →</a>
+        </div>
+        <div id="ar-book-msg" style="font-size:12.5px;text-align:center;color:var(--green);" hidden></div>
+      </form>
+    </div>
+  </main>
+
+  <script src="/shared/nova-qr.js" defer></script>
+  <script src="/ar-mirror/ar-mirror.js" defer></script>
+</body>
+</html>

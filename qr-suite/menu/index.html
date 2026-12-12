@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <title>NOVA Studio · Curated Rituals &amp; Menu</title>
+  <link rel="stylesheet" href="/shared/nova-qr.css" />
+  <style>
+    .cat-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 0 12px;
+      scrollbar-width: none;
+    }
+    .cat-strip::-webkit-scrollbar { display: none; }
+    .ritual-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .ritual-card {
+      background: #ffffff;
+      border: 1px solid var(--hairline);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .ritual-card.selected {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 1px var(--navy);
+    }
+    .ritual-media {
+      aspect-ratio: 16 / 10;
+      width: 100%;
+      object-fit: cover;
+      display: block;
+      background: #EAE4DA;
+    }
+    .ritual-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .ritual-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .ritual-tag {
+      font-size: 10px;
+      padding: 3px 7px;
+      background: var(--soft);
+      border: 1px solid var(--hairline);
+    }
+  </style>
+</head>
+<body>
+  <header class="nova-topbar">
+    <div class="nova-topbar-inner">
+      <a class="nova-brand-lockup" href="/">
+        <span class="nova-brand-name">NOVA</span>
+        <span class="nova-brand-sub">Curated Treatment Directory</span>
+      </a>
+      <nav class="nova-nav-pills">
+        <a class="nova-pill active" href="/menu/">Menu</a>
+        <a class="nova-pill" href="/ar-mirror/">AR Mirror</a>
+        <a class="nova-pill" href="/bonus/">₹500 Bonus</a>
+        <a class="nova-pill" href="/tour/">360° Tour</a>
+        <a class="nova-pill" href="/rate/">Rate</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <span class="eyebrow">QR 01 · Interactive Sanctuary Menu</span>
+    <h1 class="font-editorial" style="font-size:clamp(26px,3.8vw,38px);margin:6px 0 8px;">
+      Bespoke Rituals &amp; Studio Menu
+    </h1>
+    <p style="margin:0 0 14px;font-size:13.5px;color:rgba(24,34,75,0.74);">
+      Tap any category or ritual below to inspect inclusions and reserve a chair quietly in the reception registry.
+    </p>
+
+    <div id="cat-strip" class="cat-strip" role="group" aria-label="Treatment Categories">
+      <button type="button" class="btn-secondary active" data-cat="all">All Rituals</button>
+      <button type="button" class="btn-secondary" data-cat="facials">01 · Facials</button>
+      <button type="button" class="btn-secondary" data-cat="hair">02 · Hair &amp; Grooming</button>
+      <button type="button" class="btn-secondary" data-cat="nails">03 · Nails &amp; Spa</button>
+      <button type="button" class="btn-secondary" data-cat="makeup">04 · Bridal Makeup</button>
+      <button type="button" class="btn-secondary" data-cat="consultations">05 · Consultations</button>
+    </div>
+
+    <div id="ritual-grid" class="ritual-grid"></div>
+
+    <section id="reserve-box" class="panel-card" style="margin-top:24px;">
+      <span class="eyebrow">Instant Reception Desk Log · Zero WhatsApp Needed</span>
+      <h2 class="font-editorial" style="font-size:24px;margin:6px 0 8px;">Reserve a Chair or Callback</h2>
+      <form id="menu-book-form" style="display:grid;gap:12px;">
+        <div>
+          <label for="menu-selected-ritual" class="field-label">Selected Ritual</label>
+          <input id="menu-selected-ritual" class="field-input" type="text" readonly value="O3+ Professional Facial (60 min)" />
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+          <div>
+            <label for="menu-name" class="field-label">Your Name *</label>
+            <input id="menu-name" class="field-input" type="text" placeholder="e.g. Ananya Verma" required />
+          </div>
+          <div>
+            <label for="menu-phone" class="field-label">Mobile Number *</label>
+            <div class="phone-group">
+              <span class="phone-prefix">+91</span>
+              <input id="menu-phone" class="field-input font-mono" type="tel" inputmode="tel" placeholder="98765 43210" required />
+            </div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+          <div>
+            <label for="menu-time" class="field-label">Preferred Time</label>
+            <select id="menu-time" class="field-input">
+              <option value="Right Now (At Studio)">Right Now (In Studio)</option>
+              <option value="11:00 AM">11:00 AM</option>
+              <option value="01:30 PM">01:30 PM</option>
+              <option value="04:00 PM">04:00 PM</option>
+              <option value="06:30 PM">06:30 PM</option>
+            </select>
+          </div>
+          <div>
+            <label for="menu-note" class="field-label">Stylist / Skin Note</label>
+            <input id="menu-note" class="field-input" type="text" placeholder="Sensitive skin, quiet suite..." />
+          </div>
+        </div>
+        <button id="menu-submit" type="submit" class="btn-primary">Confirm in Reception Registry →</button>
+        <div id="menu-msg" style="font-size:13px;text-align:center;" hidden></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="/shared/nova-qr.js" defer></script>
+  <script src="/menu/menu.js" defer></script>
+</body>
+</html>

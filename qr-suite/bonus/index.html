@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <title>NOVA Studio · ₹500 First-Visit Welcome Bonus</title>
+  <link rel="stylesheet" href="/shared/nova-qr.css" />
+</head>
+<body>
+  <header class="nova-topbar">
+    <div class="nova-topbar-inner">
+      <a class="nova-brand-lockup" href="/">
+        <span class="nova-brand-name">NOVA</span>
+        <span class="nova-brand-sub">Welcome Privilege Vault</span>
+      </a>
+      <nav class="nova-nav-pills">
+        <a class="nova-pill" href="/menu/">Menu</a>
+        <a class="nova-pill" href="/ar-mirror/">AR Mirror</a>
+        <a class="nova-pill active" href="/bonus/">₹500 Bonus</a>
+        <a class="nova-pill" href="/tour/">360° Tour</a>
+        <a class="nova-pill" href="/rate/">Rate</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell-narrow">
+    <div class="panel-card">
+      <section id="claim-stage">
+        <span class="eyebrow">QR 03 · 1-Time Per Mobile Number</span>
+        <h1 class="font-editorial" id="bonus-title" style="font-size:30px;margin:8px 0 8px;">
+          The ₹500 Welcome Bonus
+        </h1>
+        <p style="margin:0 0 18px;font-size:13.5px;color:rgba(24,34,75,0.76);">
+          Enter your mobile number below to mint a private one-time voucher pass saved directly in NOVA’s Airtable desk system — no WhatsApp messaging required.
+        </p>
+
+        <form id="bonus-form" novalidate style="display:grid;gap:14px;">
+          <div>
+            <label for="bonus-name" class="field-label">Your Name (Optional)</label>
+            <input id="bonus-name" class="field-input" type="text" autocomplete="name" placeholder="e.g. Priya Sharma" />
+          </div>
+
+          <div>
+            <label for="bonus-phone" class="field-label">Mobile Number <span style="color:var(--crimson);">*</span></label>
+            <div class="phone-group">
+              <span class="phone-prefix">+91</span>
+              <input id="bonus-phone" class="field-input font-mono" type="tel" autocomplete="tel" inputmode="tel" placeholder="98765 43210" />
+            </div>
+            <div id="bonus-error" class="error-msg" hidden></div>
+            <p style="margin:6px 0 0;font-size:11px;color:rgba(24,34,75,0.6);">
+              Verified &amp; redeemed once per mobile number at our Kingship by Kahlon billing desk.
+            </p>
+          </div>
+
+          <button id="bonus-submit" type="submit" class="btn-primary">
+            Unlock Personal ₹500 Pass →
+          </button>
+        </form>
+      </section>
+
+      <section id="pass-stage" hidden style="text-align:center;">
+        <span class="eyebrow" id="pass-status-label" style="color:var(--green);">Personal Pass Activated</span>
+        <h2 class="font-editorial" style="font-size:28px;margin:8px 0 6px;">Your ₹500 Bonus Pass</h2>
+        <p style="margin:0 0 18px;font-size:13px;color:rgba(24,34,75,0.75);">
+          Show this pass at reception during billing — our desk verifies &amp; marks it redeemed against your phone number.
+        </p>
+
+        <div class="foil-pass">
+          <span style="font-size:10px;text-transform:uppercase;letter-spacing:0.2em;color:var(--gold-light);display:block;">
+            ONE-TIME SALON PASS
+          </span>
+          <div id="issued-code" class="font-mono" style="font-size:26px;font-weight:700;letter-spacing:0.12em;margin:10px 0 6px;">
+            NOVA-500-XXXX
+          </div>
+          <span id="issued-phone" class="font-mono" style="font-size:12px;color:rgba(251,249,245,0.78);display:block;">
+            +91 ····
+          </span>
+        </div>
+
+        <button id="btn-another-num" type="button" class="btn-secondary" style="margin-top:16px;width:100%;">
+          Check or Claim with Another Number
+        </button>
+      </section>
+
+      <section id="redeemed-stage" hidden style="text-align:center;">
+        <span class="eyebrow">1-Time Per Number · Already Redeemed</span>
+        <h2 class="font-editorial" style="font-size:28px;margin:8px 0 8px;">Welcome Back to NOVA</h2>
+        <p id="redeemed-copy" style="margin:0 0 18px;font-size:13.5px;color:rgba(24,34,75,0.78);">
+          Our ₹500 first-visit bonus has already been redeemed on this mobile number. Explore today’s treatments or AR Mirror while you’re here.
+        </p>
+        <div style="display:grid;gap:10px;">
+          <a class="btn-primary" href="/menu/">Browse Treatments &amp; Book Chair →</a>
+          <button id="btn-retry-redeemed" type="button" class="btn-secondary">Try Another Mobile Number</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/shared/nova-qr.js" defer></script>
+  <script src="/bonus/bonus.js" defer></script>
+</body>
+</html>

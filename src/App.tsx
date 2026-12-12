@@ -3,22 +3,39 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SALON_CONFIG } from './data/salonData';
 import { ActivePage, Header } from './components/Header';
 import { MediaSlot } from './components/MediaSlot';
 import { InteractiveChapters } from './components/InteractiveChapters';
-import { TreatmentsSection } from './components/TreatmentsSection';
-import { AboutSection } from './components/AboutSection';
-import { BookingDrawer } from './components/BookingDrawer';
-import { VipPrivilegeModal } from './components/VipPrivilegeModal';
+import type { LegalTab } from './components/LegalModal';
 import { Footer } from './components/Footer';
 import { InteractiveNovaWordmark } from './components/InteractiveNovaWordmark';
 import { PageTransitionCurtain } from './components/PageTransitionCurtain';
 import { NavHoverLink } from './components/NavHoverLink';
 import { ConfirmedDemoBooking } from './utils/bookingLogic';
+
+const TreatmentsSection = lazy(() =>
+  import('./components/TreatmentsSection').then((m) => ({ default: m.TreatmentsSection }))
+);
+const AboutSection = lazy(() =>
+  import('./components/AboutSection').then((m) => ({ default: m.AboutSection }))
+);
+const BookingDrawer = lazy(() =>
+  import('./components/BookingDrawer').then((m) => ({ default: m.BookingDrawer }))
+);
+const VipPrivilegeModal = lazy(() =>
+  import('./components/VipPrivilegeModal').then((m) => ({ default: m.VipPrivilegeModal }))
+);
+const LegalModal = lazy(() =>
+  import('./components/LegalModal').then((m) => ({ default: m.LegalModal }))
+);
+const CreatorModal = lazy(() =>
+  import('./components/CreatorModal').then((m) => ({ default: m.CreatorModal }))
+);
+import { purgeLegacyBrowserPii } from './utils/leadCapture';
 import { useLiveSalonSettings } from './utils/liveSalonSettings';
 import {
   getPageTransitionTimings,
@@ -26,6 +43,7 @@ import {
   TransitionPhase,
 } from './utils/pageTransition';
 import {
+  parseQrQueryParams,
   pathToRoute,
   syncBrowserUrl,
   updateDocumentMeta,
@@ -40,17 +58,25 @@ export default function App() {
       ? pathToRoute(window.location.pathname, window.location.hash)
       : { page: 'home' as ActivePage, sectionId: undefined }
   );
+  const initialQrQueryRef = useRef(
+    typeof window !== 'undefined'
+      ? parseQrQueryParams(window.location.search)
+      : { offerVip: false }
+  );
 
   const [openingStage, setOpeningStage] = useState<'curtain' | 'revealing' | 'complete'>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('autostart') === '1') return 'complete';
+      if (params.get('autostart') === '1' || initialQrQueryRef.current.offerVip) return 'complete';
       if (initialRouteRef.current.page !== 'home') return 'complete';
     }
     return 'curtain';
   });
 
   const [activePage, setActivePage] = useState<ActivePage>(initialRouteRef.current.page);
+  const [treatmentsCategoryPreset] = useState<string | undefined>(
+    initialQrQueryRef.current.categoryId
+  );
   const [bookingOpen, setBookingOpen] = useState(false);
   const [bookingPreset, setBookingPreset] = useState<{
     categoryId?: string;
@@ -61,6 +87,8 @@ export default function App() {
   }>({});
   const [savedBookings, setSavedBookings] = useState<ConfirmedDemoBooking[]>([]);
   const [vipModalOpen, setVipModalOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
+  const [creatorModalOpen, setCreatorModalOpen] = useState(false);
   const [transitionPhase, setTransitionPhase] = useState<TransitionPhase>('idle');
   const [pendingPage, setPendingPage] = useState<ActivePage | null>(null);
 
@@ -72,9 +100,18 @@ export default function App() {
   const transitionTlRef = useRef<gsap.core.Timeline | null>(null);
 
   useEffect(() => {
-    // Proactively invite first-time visitors with the VIP Welcome Privilege after 12 seconds
+    purgeLegacyBrowserPii();
+  }, []);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!liveSettings.isPopupActive) return;
+    // Direct QR scan (?offer=vip) always opens the VIP Privilege voucher immediately
+    if (initialQrQueryRef.current.offerVip && liveSettings.isPopupActive) {
+      setVipModalOpen(true);
+      return;
+    }
+    // Proactively invite first-time Home visitors with VIP Welcome Privilege after 12 seconds
+    if (activePage !== 'home' || !liveSettings.isPopupActive) return;
     const dismissed = window.localStorage.getItem('nova_vip_privilege_dismissed_v1');
     if (!dismissed) {
       const timer = window.setTimeout(() => {
@@ -82,16 +119,16 @@ export default function App() {
       }, 12000);
       return () => window.clearTimeout(timer);
     }
-  }, [liveSettings.isPopupActive]);
+  }, [liveSettings.isPopupActive, activePage]);
 
   useEffect(() => {
     if (openingStage === 'complete') return;
     const t1 = window.setTimeout(() => {
       setOpeningStage('revealing');
-    }, 450);
+    }, 120);
     const t2 = window.setTimeout(() => {
       setOpeningStage('complete');
-    }, 1500);
+    }, 850);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
@@ -214,10 +251,21 @@ export default function App() {
 
     const curtain = transitionCurtainRef.current;
     const mainEl = mainRef.current;
+    const resetWindowScrollTop = () => {
+      const root = document.documentElement;
+      const prevBehavior = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      window.scrollTo(0, 0);
+      root.scrollTop = 0;
+      document.body.scrollTop = 0;
+      root.style.scrollBehavior = prevBehavior;
+    };
+
     if (!curtain) {
       setActivePage(page);
       updateDocumentMeta(page);
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      resetWindowScrollTop();
+      window.requestAnimationFrame(resetWindowScrollTop);
       return;
     }
 
@@ -253,10 +301,11 @@ export default function App() {
         window.requestAnimationFrame(() => {
           const el = document.getElementById(sectionId);
           if (el) el.scrollIntoView({ behavior: 'auto' });
-          else window.scrollTo({ top: 0, behavior: 'auto' });
+          else resetWindowScrollTop();
         });
       } else {
-        window.scrollTo({ top: 0, behavior: 'auto' });
+        resetWindowScrollTop();
+        window.requestAnimationFrame(resetWindowScrollTop);
       }
       if (mainEl) {
         gsap.set(mainEl, { y: 28, opacity: 0 });
@@ -293,6 +342,9 @@ export default function App() {
     }
 
     tl.add(() => {
+      if (!sectionId) {
+        resetWindowScrollTop();
+      }
       gsap.set(curtain, { yPercent: 100 });
       setPendingPage(null);
       setTransitionPhase('idle');
@@ -350,24 +402,31 @@ export default function App() {
         activePage={activePage}
         onNavigatePage={handleNavigatePage}
         onOpenBooking={handleOpenBooking}
+        onOpenVipModal={() => setVipModalOpen(true)}
+        vipVoucherAmount={liveSettings.isPopupActive ? liveSettings.voucherAmount : undefined}
         bookingCount={savedBookings.length}
       />
 
       {/* MAIN VIEW SWITCHER */}
       <main ref={mainRef} className="flex-1">
         {activePage === 'treatments' && (
-          <TreatmentsSection
-            isFullPage={true}
-            onOpenBooking={handleOpenBooking}
-          />
+          <Suspense fallback={null}>
+            <TreatmentsSection
+              isFullPage={true}
+              initialCategoryId={treatmentsCategoryPreset}
+              onOpenBooking={handleOpenBooking}
+            />
+          </Suspense>
         )}
 
         {activePage === 'about' && (
-          <AboutSection
-            isFullPage={true}
-            onOpenBooking={() => handleOpenBooking()}
-            onNavigateTreatments={() => handleNavigatePage('treatments')}
-          />
+          <Suspense fallback={null}>
+            <AboutSection
+              isFullPage={true}
+              onOpenBooking={() => handleOpenBooking()}
+              onNavigateTreatments={() => handleNavigatePage('treatments')}
+            />
+          </Suspense>
         )}
 
         {activePage === 'home' && (
@@ -379,9 +438,9 @@ export default function App() {
             >
               {/* Sticky 50vh Continuous Horizon Header Line Across the Opening Composition */}
               <div className="pointer-events-none absolute inset-0 z-20">
-                <div className="pointer-events-auto sticky top-[46vh] md:top-[48vh] w-full px-5 sm:px-6 md:px-10">
-                  <div className="mx-auto max-w-[1440px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6 pb-4 pt-2">
-                    <div className="flex items-center justify-between w-full sm:w-auto gap-3 drop-shadow-[0_2px_10px_rgba(0,0,0,0.42)]">
+                <div className="pointer-events-auto sticky top-[44vh] sm:top-[48vh] w-full px-5 sm:px-6 md:px-10 py-3 sm:py-0 bg-gradient-to-b from-transparent via-[#121620]/42 to-transparent sm:bg-none">
+                  <div className="mx-auto max-w-[1440px] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-6 pb-2 sm:pb-4 pt-1 sm:pt-2">
+                    <div className="flex items-center justify-between w-full sm:w-auto gap-3 drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
                       <InteractiveNovaWordmark
                         testId="hero-nova-wordmark"
                         accentColor="#E8D5B5"
@@ -395,9 +454,9 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleOpenBooking()}
-                        className="sm:hidden cursor-pointer px-3 py-1.5 text-[10px] uppercase tracking-[0.12em] bg-[#FBF9F5] text-[#18224B] transition-colors whitespace-nowrap shrink-0"
+                        className="sm:hidden cursor-pointer px-3 py-1.5 text-[10px] uppercase tracking-[0.12em] bg-[#FBF9F5] text-[#18224B] shadow-sm transition-colors whitespace-nowrap shrink-0"
                       >
-                        Book Consultation
+                        {savedBookings.length > 0 ? `Reservations (${savedBookings.length})` : 'Book Consultation'}
                       </button>
                     </div>
 
@@ -409,7 +468,7 @@ export default function App() {
                     {/* Right: Navigation Actions in Basel Grotesk with Signature Midnight-Navy Hover Dot */}
                     <nav
                       aria-label="Opening Horizon Navigation"
-                      className="font-basel flex flex-wrap items-center gap-7 md:gap-11 pl-3 text-[11px] font-normal uppercase tracking-[0.05em]"
+                      className="font-basel flex flex-wrap items-center gap-6 sm:gap-7 md:gap-11 pl-0 sm:pl-3 text-[11px] font-normal uppercase tracking-[0.05em] [text-shadow:0_2px_12px_rgba(12,16,24,0.75)] sm:[text-shadow:none]"
                     >
                       <NavHoverLink
                         label="Treatments"
@@ -428,19 +487,20 @@ export default function App() {
                         isActive={pendingPage === 'about'}
                         onClick={() => handleNavigatePage('about')}
                       />
-                      <NavHoverLink
-                        label="Book Consultation"
-                        variant="hero"
-                        onClick={() => handleOpenBooking()}
-                        className="hidden sm:inline-flex"
-                      />
+                      <span className="hidden sm:inline-flex">
+                        <NavHoverLink
+                          label="Book Consultation"
+                          variant="hero"
+                          onClick={() => handleOpenBooking()}
+                        />
+                      </span>
                     </nav>
                   </div>
                 </div>
               </div>
 
               {/* STAGE A: Full-Viewport Opening Beauty Film Video (/videos/hero.mp4) */}
-              <div className="relative h-screen w-full overflow-hidden">
+              <div className="relative h-[100svh] w-full overflow-hidden">
                 <div
                   className={`h-full w-full transition-transform duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     openingStage === 'curtain' ? 'scale-110' : 'scale-100'
@@ -451,11 +511,14 @@ export default function App() {
                     priority={true}
                     subtleMotion={false}
                     className="h-full w-full"
-                    overlayClassName="bg-gradient-to-b from-[#121620]/30 via-[#121620]/15 to-[#121620]/65"
+                    overlayClassName="bg-gradient-to-b from-[#121620]/35 via-[#121620]/22 to-[#121620]/65"
                   />
                 </div>
 
-                <div className="absolute bottom-8 left-6 right-6 md:left-10 md:right-10 z-30 flex items-center justify-end text-[11px] uppercase tracking-[0.18em] text-[#FBF9F5]/80">
+                <div className="absolute bottom-7 sm:bottom-8 left-5 right-5 md:left-10 md:right-10 z-30 flex items-center justify-start sm:justify-end text-[10.5px] sm:text-[11px] uppercase tracking-[0.16em] text-[#FBF9F5]/85">
+                  <span className="font-mono-tabular sm:hidden">
+                    Scroll ↓
+                  </span>
                   <span className="hidden sm:inline font-mono-tabular">
                     Scroll to enter ↓
                   </span>
@@ -463,14 +526,16 @@ export default function App() {
               </div>
 
               {/* STAGE B: Full-Screen Edge-to-Edge Macro Skin Photograph (No white background until after this section) */}
-              <div className="relative h-screen w-full overflow-hidden bg-[#121620]">
+              <div className="relative h-[100svh] w-full overflow-hidden bg-[#121620]">
                 <img
-                  src="/assets/aistudio/Generated_Image_November_17__2026_-_4_59PM_6977a387.jpg"
+                  src="/images/hero-skin-macro.webp"
                   alt="Macro editorial photograph showing natural skin texture, pores and facial details"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover object-center animate-editorial-film select-none"
                 />
                 <div
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#121620]/15 via-transparent to-[#121620]/30"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#121620]/20 via-[#121620]/30 to-[#121620]/45 md:from-[#121620]/15 md:via-transparent md:to-[#121620]/30"
                   aria-hidden="true"
                 />
               </div>
@@ -566,21 +631,21 @@ export default function App() {
                 className="mx-auto max-w-[1440px] px-4 sm:px-6 md:px-7 grid grid-cols-1 lg:grid-cols-12 gap-0 items-start lg:items-stretch"
               >
                 {/* Left-Center Small Macro Video + Caption Underneath (col-start-5 col-span-2) — stretches to match right video height so inner block travels all the way to the end */}
-                <div className="lg:col-start-5 lg:col-span-2 pb-12 lg:pb-0 relative">
+                <div className="lg:col-start-5 lg:col-span-2 pb-10 lg:pb-0 relative">
                   <div
                     ref={philosophySmallCardRef}
                     data-testid="philosophy-small-sticky-card"
-                    className="will-change-transform"
+                    className="will-change-transform max-w-[235px] sm:max-w-[270px] lg:max-w-none"
                   >
                     <div className="aspect-[4/5] w-full overflow-hidden bg-[#D5D7DB]">
                       <MediaSlot
                         media={mediaSlots.spreadLeft}
-                        priority={true}
+                        priority={false}
                         subtleMotion={false}
                         className="h-full w-full grayscale contrast-105"
                       />
                     </div>
-                    <p className="font-basel mt-4 pr-4 pb-1 text-[13px] leading-[1.55] text-[#18224B]">
+                    <p className="font-basel mt-4 pr-2 lg:pr-4 pb-1 text-[13px] leading-[1.55] text-[#18224B]">
                       Behind every treatment lies a commitment to science, research and refinement, ensuring results that are safe, precise and enduring.
                     </p>
                   </div>
@@ -590,7 +655,7 @@ export default function App() {
                 <div
                   ref={philosophyLargeCardRef}
                   data-testid="philosophy-large-video-card"
-                  className="lg:col-start-7 lg:col-span-5 aspect-[3/4.6] lg:aspect-auto lg:h-[168vh] lg:min-h-[1260px] w-full overflow-hidden bg-[#E5DDD5]"
+                  className="lg:col-start-7 lg:col-span-5 aspect-[4/5] sm:aspect-[3/4] lg:aspect-auto lg:h-[168vh] lg:min-h-[1260px] w-full overflow-hidden bg-[#E5DDD5]"
                 >
                   <MediaSlot
                     media={{
@@ -601,7 +666,7 @@ export default function App() {
                       alt: 'Extreme macro close-up of luminous skin texture and lips',
                       focalPoint: 'center center',
                     }}
-                    priority={true}
+                    priority={false}
                     subtleMotion={true}
                     className="h-full w-full"
                   />
@@ -612,7 +677,7 @@ export default function App() {
             {/* 8. FULL-VIEWPORT LAYERED SPREAD: "PERSONAL · PRECISE · BEAUTIFUL" (Matching `odyssee-sec3.png`) */}
             <section
               aria-label="Editorial Visual Spread"
-              className="relative min-h-[92vh] w-full overflow-hidden bg-[#EAE6DF] flex items-center"
+              className="relative min-h-[64vh] md:min-h-[92vh] w-full overflow-hidden bg-[#EAE6DF] flex items-center"
             >
               {/* Soft-focus ghostly macro eye/skin texture on left blending into warm portrait on right */}
               <div className="absolute inset-0 grid grid-cols-1 md:grid-cols-12">
@@ -620,6 +685,8 @@ export default function App() {
                   <img
                     src="/images/spread-left-lips.jpg"
                     alt="Soft focus beauty texture"
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover scale-125 opacity-25 grayscale"
                   />
                   <div className="absolute inset-0 bg-gradient-to-r from-[#FBF9F5]/40 via-transparent to-[#C8B9A6]/50" />
@@ -628,26 +695,89 @@ export default function App() {
                   <img
                     src="/images/intro-profile.jpg"
                     alt="Serene beauty portrait"
-                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover object-center"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#EAE6DF] via-transparent to-transparent md:w-1/3" />
+                  <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#EAE6DF] via-transparent to-transparent md:w-1/3" />
+                  <div className="md:hidden absolute inset-0 bg-gradient-to-b from-[#121620]/15 via-[#121620]/45 to-[#121620]/20" />
                 </div>
               </div>
 
               {/* Three-Part Horizon Typographic Statement Across the Exact Center (Matching `odyssee-sec3.png`) */}
-              <div className="relative z-10 w-full px-6 md:px-10">
-                <h2 className="font-basel mx-auto max-w-[1440px] flex items-center justify-between text-[11px] md:text-xs font-normal uppercase tracking-[0.16em] text-[#18224B] md:text-[#FBF9F5] drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
-                  <span className="text-[#18224B]">Bespoke</span>
-                  <span className="text-[#FBF9F5] drop-shadow">Personal</span>
-                  <span className="text-[#FBF9F5] drop-shadow">Aesthetic</span>
+              <div className="relative z-10 w-full px-5 sm:px-6 md:px-10">
+                <h2 className="font-basel mx-auto max-w-[1440px] flex items-center justify-between gap-4 text-[10.5px] sm:text-xs font-normal uppercase tracking-[0.14em] md:tracking-[0.16em] text-[#FBF9F5] drop-shadow-[0_2px_12px_rgba(12,16,24,0.75)]">
+                  <span className="text-[#FBF9F5] md:text-[#18224B]">Bespoke</span>
+                  <span className="text-[#FBF9F5]">Personal</span>
+                  <span className="text-[#FBF9F5]">Aesthetic</span>
                 </h2>
+              </div>
+            </section>
+
+            {/* 8B. INSIDE OUR SANCTUARY — ACTUAL STUDIO PHOTOGRAPHY SHOWCASE */}
+            <section
+              aria-label="Inside Our Studio"
+              className="py-16 md:py-24 px-5 sm:px-6 md:px-10 bg-[#FBF9F5] text-[#18224B] border-b border-[#18224B]/10"
+            >
+              <div className="mx-auto max-w-[1440px]">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-4 lg:gap-x-8 items-end mb-10 md:mb-14">
+                  <div className="lg:col-span-3">
+                    <span className="font-basel block text-[10.5px] font-normal uppercase tracking-[0.06em] text-[#18224B]/70">
+                      Inside NOVA Studio
+                    </span>
+                  </div>
+                  <div className="lg:col-span-6">
+                    <h3 className="font-editorial text-[26px] sm:text-[32px] md:text-[36px] leading-[1.15] tracking-[-0.02em] text-[#18224B]">
+                      Crafted Suites at Kingship by Kahlon
+                    </h3>
+                  </div>
+                  <div className="lg:col-span-3 lg:text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleNavigatePage('about')}
+                      className="font-basel inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.08em] text-[#18224B] border-b border-[#18224B]/35 pb-0.5 hover:border-[#18224B] transition-colors cursor-pointer"
+                    >
+                      Explore the sanctuary
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 md:gap-6">
+                  {SALON_CONFIG.about.interiorGallery.map((space) => (
+                    <figure key={space.id} className="group flex flex-col">
+                      <div className="aspect-[4/4.6] w-full overflow-hidden bg-[#ECE7DF]">
+                        <img
+                          src={space.src}
+                          alt={space.alt}
+                          loading="lazy"
+                          style={{ objectPosition: space.focalPoint }}
+                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                        />
+                      </div>
+                      <figcaption className="pt-3 sm:pt-3.5">
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-basel text-[10px] tracking-[0.06em] text-[#18224B]/45">
+                            ({space.index})
+                          </span>
+                          <span className="font-editorial text-[14px] sm:text-[15.5px] text-[#18224B] leading-snug">
+                            {space.title}
+                          </span>
+                        </div>
+                        <p className="font-basel mt-1 text-[11.5px] sm:text-[12px] leading-[1.45] text-[#18224B]/68">
+                          {space.detail}
+                        </p>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
               </div>
             </section>
 
             {/* 9. CLOSING "OUR APPROACH" 3-ZONE EDITORIAL LAYOUT + DUOTONE DUO CARDS (Matching `image_2425b6c4.png`) */}
             <section
               aria-label="Explore More"
-              className="py-20 md:py-32 px-4 sm:px-6 md:px-7 bg-[#FBF9F5] text-[#18224B]"
+              className="py-16 md:py-32 px-4 sm:px-6 md:px-7 bg-[#FBF9F5] text-[#18224B]"
             >
               <div className="mx-auto max-w-[1440px] grid grid-cols-1 md:grid-cols-12 gap-y-10 md:gap-x-6 lg:gap-x-0 items-start">
                 {/* Far-Left Column: Section Label (col-start-1 col-span-2) */}
@@ -658,7 +788,7 @@ export default function App() {
                 </div>
 
                 {/* Middle-Left Column: Two Concise Editorial Paragraphs (col-start-3 col-span-3) */}
-                <div className="md:col-span-9 lg:col-start-3 lg:col-span-3 space-y-5 max-w-[268px]">
+                <div className="md:col-span-9 lg:col-start-3 lg:col-span-3 space-y-5 max-w-md lg:max-w-[268px]">
                   <p className="font-basel text-[15px] md:text-[15.5px] font-normal leading-[1.42] tracking-[-0.01em] text-[#18224B]">
                     Every treatment is carefully tailored to your lifestyle, your goals, your unique skin type and the time you have to recover.
                   </p>
@@ -668,20 +798,22 @@ export default function App() {
                 </div>
 
                 {/* Right Half: Two Tall Edge-to-Edge Duotone Cards (`TREATMENTS` | `ABOUT`, col-start-7 col-span-6) */}
-                <div className="md:col-span-12 lg:col-start-7 lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-0">
+                <div className="md:col-span-12 lg:col-start-7 lg:col-span-6 grid grid-cols-2 gap-0">
                   <button
                     type="button"
                     onClick={() => handleNavigatePage('treatments')}
-                    className="group cursor-pointer relative aspect-[3/4.5] w-full overflow-hidden bg-[#7A8296] focus-visible:outline-2 focus-visible:outline-[#18224B]"
+                    className="group cursor-pointer relative aspect-[3/4.1] sm:aspect-[3/4.5] w-full overflow-hidden bg-[#7A8296] focus-visible:outline-2 focus-visible:outline-[#18224B]"
                   >
                     <img
                       src="/images/chapter-4-rituals.jpg"
                       alt="Explore Treatments"
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover grayscale mix-blend-luminosity opacity-75 scale-105 group-hover:mix-blend-normal group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-110 transition-all duration-700"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-[#626B82]/45 group-hover:opacity-15 transition-opacity duration-700" />
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="font-basel text-[11px] font-normal uppercase tracking-[0.05em] text-[#FBF9F5] drop-shadow-[0_1px_4px_rgba(0,0,0,0.25)]">
+                      <span className="font-basel text-[10.5px] sm:text-[11px] font-normal uppercase tracking-[0.06em] text-[#FBF9F5] drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]">
                         Treatments
                       </span>
                     </div>
@@ -690,16 +822,18 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleNavigatePage('about')}
-                    className="group cursor-pointer relative aspect-[3/4.5] w-full overflow-hidden bg-[#AEB3BF] focus-visible:outline-2 focus-visible:outline-[#18224B]"
+                    className="group cursor-pointer relative aspect-[3/4.1] sm:aspect-[3/4.5] w-full overflow-hidden bg-[#AEB3BF] focus-visible:outline-2 focus-visible:outline-[#18224B]"
                   >
                     <img
                       src="/images/chapter-2-tailored.jpg"
                       alt="Discover About and Our Team"
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover grayscale contrast-105 mix-blend-luminosity opacity-80 group-hover:mix-blend-normal group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-[#969CA9]/35 group-hover:opacity-15 transition-opacity duration-700" />
+                    <div className="pointer-events-none absolute inset-0 bg-[#969CA9]/45 group-hover:opacity-15 transition-opacity duration-700" />
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="font-basel text-[11px] font-normal uppercase tracking-[0.05em] text-[#FBF9F5] drop-shadow-[0_1px_4px_rgba(0,0,0,0.25)]">
+                      <span className="font-basel text-[10.5px] sm:text-[11px] font-normal uppercase tracking-[0.06em] text-[#FBF9F5] drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]">
                         About
                       </span>
                     </div>
@@ -715,42 +849,83 @@ export default function App() {
       <Footer
         onOpenBooking={() => handleOpenBooking()}
         onNavigatePage={handleNavigatePage}
+        onOpenLegal={(tab) => setLegalTab(tab)}
+        onOpenCreatorModal={() => setCreatorModalOpen(true)}
       />
 
       {/* INTERACTIVE APPOINTMENT BOOKING DRAWER */}
-      <BookingDrawer
-        isOpen={bookingOpen}
-        initialCategoryId={bookingPreset.categoryId}
-        initialRitualId={bookingPreset.ritualId}
-        initialClientName={bookingPreset.clientName}
-        initialClientPhone={bookingPreset.clientPhone}
-        initialNotes={bookingPreset.notes}
-        onClose={() => setBookingOpen(false)}
-        onBookingConfirmed={handleBookingConfirmed}
-        savedBookings={savedBookings}
-      />
+      {bookingOpen && (
+        <Suspense fallback={null}>
+          <BookingDrawer
+            isOpen={bookingOpen}
+            initialCategoryId={bookingPreset.categoryId}
+            initialRitualId={bookingPreset.ritualId}
+            initialClientName={bookingPreset.clientName}
+            initialClientPhone={bookingPreset.clientPhone}
+            initialNotes={bookingPreset.notes}
+            onClose={() => setBookingOpen(false)}
+            onBookingConfirmed={handleBookingConfirmed}
+            savedBookings={savedBookings}
+          />
+        </Suspense>
+      )}
 
       {/* VIP PRIVILEGE WELCOME MODAL */}
-      <VipPrivilegeModal
-        isOpen={vipModalOpen}
-        onClose={() => setVipModalOpen(false)}
-        onApplyToBooking={handleApplyVipToBooking}
-      />
+      {vipModalOpen && (
+        <Suspense fallback={null}>
+          <VipPrivilegeModal
+            isOpen={vipModalOpen}
+            onClose={() => setVipModalOpen(false)}
+            onApplyToBooking={handleApplyVipToBooking}
+          />
+        </Suspense>
+      )}
 
-      {/* FLOATING VIP PRIVILEGE VOUCHER PILL */}
-      {liveSettings.isPopupActive && (
-        <aside aria-label="Sanctuary Welcome Privilege" className="fixed bottom-6 left-6 z-40 hidden sm:block">
+      {/* PRIVACY POLICY & TERMS OF USE MODAL */}
+      {legalTab && (
+        <Suspense fallback={null}>
+          <LegalModal
+            activeTab={legalTab}
+            onChangeTab={(tab) => setLegalTab(tab)}
+            onClose={() => setLegalTab(null)}
+          />
+        </Suspense>
+      )}
+
+      {/* DEVELOPER ENGINEERING COLOPHON MODAL (Crafted by Anurag) */}
+      {creatorModalOpen && (
+        <Suspense fallback={null}>
+          <CreatorModal
+            isOpen={creatorModalOpen}
+            onClose={() => setCreatorModalOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {/* FLOATING VIP PRIVILEGE VOUCHER PILL (Hidden when any modal/drawer is open so it never overlaps sheets) */}
+      {liveSettings.isPopupActive &&
+        !bookingOpen &&
+        !vipModalOpen &&
+        !legalTab &&
+        !creatorModalOpen && (
+        <aside
+          aria-label="Sanctuary Welcome Privilege"
+          className={`fixed bottom-3 right-3 sm:bottom-6 z-30 ${
+            activePage === 'treatments' ? 'sm:right-6' : 'sm:left-6 sm:right-auto'
+          }`}
+        >
           <button
             type="button"
             onClick={() => setVipModalOpen(true)}
-            className="group cursor-pointer flex items-center gap-2.5 px-4 py-2.5 bg-[#18224B] text-[#FBF9F5] border border-[#C5B393] shadow-[0_4px_20px_rgba(24,34,75,0.25)] hover:bg-[#2A3772] transition-all duration-300"
+            className="group cursor-pointer flex items-center gap-1.5 sm:gap-2.5 px-3 py-1.5 sm:px-4 sm:py-2.5 bg-[#18224B]/95 backdrop-blur-xs text-[#FBF9F5] border border-[#C5B393] shadow-[0_4px_18px_rgba(24,34,75,0.25)] hover:bg-[#2A3772] transition-all duration-300"
             title={`Claim ₹${liveSettings.voucherAmount} Sanctuary Welcome Privilege Voucher`}
           >
-            <span className="text-[#E8D5B5] text-xs animate-pulse">✦</span>
-            <span className="font-basel text-[11px] uppercase tracking-[0.14em] font-medium">
-              ₹{liveSettings.voucherAmount} Welcome Privilege
+            <span className="text-[#E8D5B5] text-[10px] sm:text-xs animate-pulse">✦</span>
+            <span className="font-basel text-[10px] sm:text-[11px] uppercase tracking-[0.1em] sm:tracking-[0.14em] font-medium whitespace-nowrap">
+              <span className="sm:hidden">₹{liveSettings.voucherAmount} Offer</span>
+              <span className="hidden sm:inline">₹{liveSettings.voucherAmount} Welcome Privilege</span>
             </span>
-            <span className="text-xs text-[#E8D5B5] group-hover:translate-x-0.5 transition-transform">→</span>
+            <span className="text-[10px] sm:text-xs text-[#E8D5B5] group-hover:translate-x-0.5 transition-transform">→</span>
           </button>
         </aside>
       )}

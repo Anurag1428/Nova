@@ -13,11 +13,22 @@
     --hairline-dark: rgba(18, 22, 32, 0.12);
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
   body {
     font-family: 'Basel Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
     background-color: var(--bg-ivory);
     color: var(--ink-navy);
     overflow-x: clip;
+    -webkit-tap-highlight-color: rgba(24, 34, 75, 0.08);
+  }
+
+  a, button, input, select, textarea, [role="button"] {
+    touch-action: manipulation;
   }
 
   h1, h2, h3, .font-serif-editorial, .font-pstimes {
@@ -39,6 +50,14 @@
   .font-mono-tabular {
     font-family: 'JetBrains Mono', monospace;
     font-variant-numeric: tabular-nums;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 
@@ -78,5 +97,44 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Safe-area support for iPhone notch/home bar & Android gesture bars */
+.safe-pt {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+.safe-pb {
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+
+/* Prevent iOS Safari automatic zoom when tapping form fields on phones */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem) !important;
+  }
+}
+
+/* Compatibility polish for OnePlus / iPhone 13-16 Pro (390px-430px) & compact phones */
+@media (max-width: 430px) {
+  main,
+  section,
+  header,
+  footer {
+    max-width: 100%;
+  }
+
+  [role="dialog"] {
+    overscroll-behavior: contain;
+  }
+}
+
+/* Extra-small smartphones (320px-375px iPhone SE / mini / compact Android) */
+@media (max-width: 375px) {
+  .font-serif-editorial {
+    word-break: break-word;
   }
 }

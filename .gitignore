@@ -1,6 +1,9 @@
 node_modules/
+node_modules/.vite*
 build/
 dist/
+qr-suite-dist/
+qr-standees/
 coverage/
 .DS_Store
 *.log

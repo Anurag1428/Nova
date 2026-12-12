@@ -11,6 +11,7 @@ import {
 
 interface TreatmentsSectionProps {
   isFullPage?: boolean;
+  initialCategoryId?: string;
   onOpenBooking: (categoryId?: string, ritualId?: string) => void;
   onExploreFullTreatments?: () => void;
 }
@@ -26,6 +27,13 @@ const CATEGORY_EDITORIAL_MEDIA: Record<string, MediaAssetConfig> = {
     enableVideo: true,
     posterPath: '/images/service-facial.jpg',
     alt: 'Restorative botanical facial massage ritual in warm studio light at NOVA',
+    focalPoint: 'center center',
+  },
+  hair: {
+    id: 'treatments-modality-hair',
+    enableVideo: false,
+    posterPath: '/images/salon-wash-suite.jpg',
+    alt: 'NOVA hair spa wash lounge with mist hydration processor and curated formulations',
     focalPoint: 'center center',
   },
   nails: {
@@ -46,9 +54,10 @@ const CATEGORY_EDITORIAL_MEDIA: Record<string, MediaAssetConfig> = {
   },
   consultations: {
     id: 'treatments-modality-consultations',
-    posterPath: '/images/service-consultation.jpg',
-    alt: 'Botanical serum formulations and tailored skincare consultation at NOVA',
-    focalPoint: 'center center',
+    enableVideo: false,
+    posterPath: '/images/salon-styling-lounge.jpg',
+    alt: 'NOVA styling lounge for tailored one-on-one beauty and bridal consultations',
+    focalPoint: 'center 55%',
   },
 };
 
@@ -72,10 +81,14 @@ const HERO_VIDEO_MEDIA: MediaAssetConfig = {
  */
 export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
   isFullPage = true,
+  initialCategoryId,
   onOpenBooking,
 }) => {
   const categories = SALON_CONFIG.treatmentCategories;
-  const [activeCategoryId, setActiveCategoryId] = useState<string>(categories[0].id);
+  const resolvedInitialCategory =
+    (initialCategoryId && categories.find((c) => c.id === initialCategoryId)?.id) ||
+    categories[0].id;
+  const [activeCategoryId, setActiveCategoryId] = useState<string>(resolvedInitialCategory);
   const [heroProgress, setHeroProgress] = useState<number>(0);
   const [modalityProgress, setModalityProgress] = useState<number>(0);
   const [activeAnchor, setActiveAnchor] = useState<TreatmentsAnchorId>('treatments');
@@ -87,6 +100,29 @@ export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
   const modalitiesTrackRef = useRef<HTMLDivElement | null>(null);
   const mediaStageRef = useRef<HTMLDivElement | null>(null);
   const aftercareSectionRef = useRef<HTMLElement | null>(null);
+  const didAutoJumpRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!initialCategoryId || didAutoJumpRef.current) return;
+    const match = categories.find((c) => c.id === initialCategoryId);
+    if (!match) return;
+    didAutoJumpRef.current = true;
+    setActiveCategoryId(match.id);
+    const timer = window.setTimeout(() => {
+      if (window.innerWidth >= 1024) {
+        modalitiesSectionRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
+      } else {
+        const chapterEl = document.querySelector<HTMLElement>(
+          `[data-testid="modality-chapter-${match.id}"]`
+        );
+        if (chapterEl) {
+          const y = Math.max(0, chapterEl.getBoundingClientRect().top + window.scrollY - 120);
+          window.scrollTo({ top: y, behavior: 'auto' });
+        }
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [initialCategoryId, categories]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -174,12 +210,12 @@ export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
   const handleSelectCategory = (categoryId: string, shouldScrollMedia = false) => {
     setActiveCategoryId(categoryId);
     const idx = categories.findIndex((cat) => cat.id === categoryId);
-    if (
-      shouldScrollMedia &&
-      idx >= 0 &&
-      typeof window !== 'undefined' &&
-      window.innerWidth >= 1024
-    ) {
+    if (!shouldScrollMedia || idx < 0 || typeof window === 'undefined') {
+      return;
+    }
+
+    const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+    if (window.innerWidth >= 1024) {
       const trackEl = modalitiesTrackRef.current;
       const stageEl = mediaStageRef.current;
       if (trackEl && stageEl) {
@@ -194,12 +230,22 @@ export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
           idx,
           categories.length
         );
-        window.scrollTo({
-          top: targetY,
-          behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        });
+        window.scrollTo({ top: targetY, behavior });
       }
+      return;
     }
+
+    // Mobile/tablet (<1024px): wait for collapsed accordion height above to settle, then align heading cleanly below sticky bars
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const chapterEl = document.querySelector<HTMLElement>(
+          `[data-testid="modality-chapter-${categoryId}"]`
+        );
+        if (!chapterEl) return;
+        const targetY = Math.max(0, chapterEl.getBoundingClientRect().top + window.scrollY - 120);
+        window.scrollTo({ top: targetY, behavior });
+      });
+    });
   };
 
   const scrollToAnchor = (anchor: TreatmentsAnchorId) => {
@@ -273,7 +319,7 @@ export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
         data-testid="treatments-hero"
         className="relative h-[192vh] w-full bg-[#1C1E22] text-[#FBF9F5]"
       >
-        <div className="sticky top-0 h-screen w-full overflow-hidden">
+        <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
           {/* Moody Monochrome Salon Skincare Film */}
           <MediaSlot
             media={HERO_VIDEO_MEDIA}
@@ -305,7 +351,7 @@ export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
 
           {/* Stage 1B: Indented Salon Ethos Manifesto (Rises cleanly in lower-right on scroll) */}
           <div
-            className="absolute inset-0 z-20 flex items-end pb-16 sm:pb-20 md:pb-24 px-6 md:px-10 pointer-events-none"
+            className="absolute inset-0 z-20 flex items-end pb-24 sm:pb-20 md:pb-24 px-5 sm:px-6 md:px-10 pointer-events-none"
             style={{
               opacity: heroStage.manifestoOpacity,
               transform: `translate3d(0, ${heroStage.manifestoY}px, 0)`,
@@ -342,11 +388,40 @@ export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
         className="bg-[#FBF9F5] text-[#18224B] pt-16 md:pt-24 pb-20 md:pb-32"
       >
         {/* Echo Lead-in Statement aligned to left modalities column */}
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-6 md:px-10 pb-20 md:pb-32 grid grid-cols-1 lg:grid-cols-12">
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-6 md:px-10 pb-10 md:pb-32 grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-start-3 lg:col-span-5">
             <p className="font-serif-editorial text-[1.15rem] md:text-[1.35rem] font-light tracking-[-0.018em] text-[#18224B]">
               Guided by craft, refined through care.
             </p>
+          </div>
+        </div>
+
+        {/* Mobile/Tablet Quick-Jump Category Pill Bar */}
+        <div className="lg:hidden sticky top-[58px] z-30 mb-8 bg-[#FBF9F5]/95 backdrop-blur-md border-y border-[#18224B]/10 px-5 sm:px-6 py-2.5">
+          <div
+            role="tablist"
+            aria-label="Jump to service category"
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar"
+          >
+            {categories.map((cat, idx) => {
+              const active = cat.id === activeCategoryId;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleSelectCategory(cat.id, true)}
+                  className={`cursor-pointer whitespace-nowrap shrink-0 px-3 py-1.5 text-[10.5px] font-basel uppercase tracking-[0.1em] border transition-colors ${
+                    active
+                      ? 'bg-[#18224B] text-[#FBF9F5] border-[#18224B]'
+                      : 'bg-white text-[#18224B]/75 border-[#18224B]/20 hover:border-[#18224B]'
+                  }`}
+                >
+                  0{idx + 1} · {cat.shortLabel}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -434,7 +509,7 @@ export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
 
                           {/* Mobile-only paired editorial visual right below the active chapter */}
                           <div className="lg:hidden pt-3">
-                            <div className="aspect-[4/4.4] w-full overflow-hidden bg-[#E6E2DA]">
+                            <div className="aspect-[16/10] sm:aspect-[4/3] w-full overflow-hidden bg-[#E6E2DA]">
                               <MediaSlot
                                 media={CATEGORY_EDITORIAL_MEDIA[cat.id] || cat.media}
                                 subtleMotion={true}
@@ -560,7 +635,7 @@ export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
         className="bg-[#FBF9F5] text-[#18224B] px-6 md:px-10"
       >
         {/* Spacious Centered Editorial Statement */}
-        <div className="mx-auto max-w-[780px] py-32 md:py-44 text-center space-y-6">
+        <div className="mx-auto max-w-[780px] py-20 md:py-44 text-center space-y-6">
           <div className="space-y-1">
             <p className="font-serif-editorial text-2xl sm:text-3xl md:text-[2.45rem] font-light uppercase tracking-[0.02em] text-[#18224B]/40">
               Your Journey
@@ -582,11 +657,13 @@ export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
         </div>
 
         {/* Centered Narrow Stacked Macro Diptych (Zero gap between frames, matching reference) */}
-        <div className="mx-auto max-w-[440px] w-full pb-28 md:pb-36 flex flex-col gap-0">
+        <div className="mx-auto max-w-[440px] w-full pb-20 md:pb-36 flex flex-col gap-0">
           <div className="aspect-[1/0.86] w-full overflow-hidden bg-[#E5DDD5]">
             <img
-              src="/assets/aistudio/Generated_Image_November_17__2026_-_4_59PM_6977a387.jpg"
+              src="/images/hero-skin-macro.webp"
               alt="Macro close-up of luminous natural skin and eye texture"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover object-center animate-editorial-film"
             />
@@ -595,6 +672,8 @@ export const TreatmentsSection: React.FC<TreatmentsSectionProps> = ({
             <img
               src="/images/chapter-3-professionals.jpg"
               alt="Tactile sculptural facial touch and gentle salon care"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover object-center"
             />

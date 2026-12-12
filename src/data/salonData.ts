@@ -54,7 +54,7 @@ export interface TeamMember {
  * CENTRALIZED MEDIA & CONTENT CONFIGURATION
  * Replace video paths in /public/videos/*.mp4 and set `enableVideo: true`
  * when real salon film assets are supplied.
- * All prices, staff names, and contact details are clearly marked editable placeholders.
+ * Verified NOVA Unisex Salon & Makeup Studio directory and contact details; ritual pricing remains consultation-led.
  */
 export const SALON_CONFIG = {
   brand: {
@@ -65,7 +65,7 @@ export const SALON_CONFIG = {
     heroSubhead: 'Thoughtful rituals. Exceptional care. A more personal approach to beauty.',
     primaryCta: 'BOOK AN APPOINTMENT',
     secondaryCta: 'EXPLORE OUR APPROACH',
-    editionNotice: 'Editable Salon Template · Sample Pricing & Placeholder Contact Info',
+    editionNotice: 'NOVA Unisex Salon & Makeup Studio · Vrindavan Colony, Lucknow',
     creatorPrefix: 'Made by',
     creatorName: 'Anurag',
     creatorTrademark: '™',
@@ -110,9 +110,9 @@ export const SALON_CONFIG = {
 
     philosophy: {
       id: 'philosophy-media',
-      posterPath: '/images/philosophy-space.jpg',
-      alt: 'Calm, sunlit treatment sanctuary at NOVA with warm linen and natural stone',
-      caption: 'Our sanctuary space — designed for unhurried stillness',
+      posterPath: '/images/salon-styling-lounge.jpg',
+      alt: 'NOVA Unisex Salon main styling lounge with crescent crystal chandelier and quilted camel chairs in Lucknow',
+      caption: 'Inside NOVA at Kingship by Kahlon — Sector 16, Vrindavan Colony',
       focalPoint: 'center center',
     } satisfies MediaAssetConfig,
 
@@ -161,11 +161,10 @@ export const SALON_CONFIG = {
       detailNote: 'Private suites · Unhurried pacing · Sensory calm',
       media: {
         id: 'approach-1',
-        videoPath: '/videos/approach-1.mp4',
-        enableVideo: true,
-        posterPath: '/images/service-facial.jpg',
-        alt: 'Serene facial treatment ritual in warm diffused light',
-        focalPoint: 'center center',
+        enableVideo: false,
+        posterPath: '/images/salon-styling-lounge.jpg',
+        alt: 'NOVA Unisex Salon quilted styling island and crystal chandelier lounge at Kingship by Kahlon, Lucknow',
+        focalPoint: 'center 55%',
       },
     },
     {
@@ -286,8 +285,69 @@ export const SALON_CONFIG = {
       ],
     },
     {
-      id: 'nails',
+      id: 'hair',
       index: '02',
+      title: 'Hair styling, keratin & men’s grooming',
+      shortLabel: 'Hair & Grooming',
+      subtitle: 'Precision unisex cuts, frizz-taming keratin rituals, dimensional colour, and refined men’s grooming.',
+      description:
+        'From customized architectural haircuts and breathable keratin smoothing to bespoke men’s beard sculpting and scalp detox therapy, every hair ritual begins with an honest consultation tailored to your hair texture and lifestyle.',
+      media: {
+        id: 'media-hair',
+        posterPath: '/images/salon-wash-suite.jpg',
+        alt: 'NOVA hair spa wash suite with backlit formula arch, mist processor, and camel lounge chair',
+      },
+      rituals: [
+        {
+          id: 'precision-cut-styling',
+          name: 'Signature Cut, Wash & Blowdry',
+          duration: '45 min',
+          examplePrice: '',
+          summary:
+            'Tailored unisex haircut shaped around your face structure and natural fall, finished with a relaxing wash and effortless volume blowdry.',
+          includes: ['Face-framing texture analysis', 'Purifying hair wash & scalp massage', 'Bespoke cut & editorial blowdry'],
+        },
+        {
+          id: 'keratin-hair-botox',
+          name: 'Silk Keratin, Nanoplastia & Hair Botox',
+          duration: '120 min',
+          examplePrice: '',
+          summary:
+            'Formaldehyde-free amino smoothing treatments engineered to eliminate frizz, repair cuticles, and restore mirror-like softness for months.',
+          includes: ['Clarifying cuticle prep', 'Custom keratin or botox infusion', 'Thermal sealing & post-care guide'],
+        },
+        {
+          id: 'global-color-balayage',
+          name: 'Dimensional Balayage, Global Colour & Gloss',
+          duration: '90 min',
+          examplePrice: '',
+          summary:
+            'Ammonia-conscious hair colour blended softly for seamless grow-out, luminous dimension, and zero compromised shine.',
+          includes: ['Undertone shade matching', 'Bond-protecting colour blend', 'Botanical colour-lock gloss'],
+        },
+        {
+          id: 'scalp-detox-hair-spa',
+          name: 'Moroccan Restorative Hair Spa & Scalp Detox',
+          duration: '60 min',
+          examplePrice: '',
+          summary:
+            'Deep follicular detoxification paired with rich argan lipid masking, warm micro-mist steam, and rhythmic neck release.',
+          includes: ['Follicle exfoliation & acupressure', 'Botanical steam infusion', 'Deep moisture repair mask'],
+        },
+        {
+          id: 'mens-executive-grooming',
+          name: 'Men’s Executive Cut, Fade & Royal Beard Care',
+          duration: '50 min',
+          examplePrice: '',
+          summary:
+            'Sharp tailored haircut or skin fade balanced with warm-towel botanical beard sculpting, charcoal detox, and soothing hydration.',
+          includes: ['Bespoke scissor & fade precision', 'Warm cedarwood towel compress', 'Line-up & calming aftercare balm'],
+        },
+      ],
+    },
+    {
+      id: 'nails',
+      index: '03',
       title: 'Manicure, pedicure and nail art',
       shortLabel: 'Nails & Manicure',
       subtitle: 'Meticulous cuticle care, breathable polishes, and understated nail artistry.',
@@ -303,7 +363,7 @@ export const SALON_CONFIG = {
           id: 'bare-luxury-manicure',
           name: 'The Bare Luxury Manicure',
           duration: '50 min',
-          examplePrice: '₹1,200',
+          examplePrice: '',
           summary:
             'Detailed shaping, gentle cuticle refinement, warm mineral hand soak, exfoliating sugar polish, massage, and your choice of buff-to-shine or sheer tint.',
           includes: ['Precision cuticle care', 'Botanical scrub & warm towel wrap', 'Sheer gloss or natural polish'],
@@ -312,7 +372,7 @@ export const SALON_CONFIG = {
           id: 'minimalist-nail-art-gel',
           name: 'Structured Gel & Minimalist Nail Art',
           duration: '75 min',
-          examplePrice: '₹1,800',
+          examplePrice: '',
           summary:
             'A protective structured base finished with fine micro-French lines, Negative-space accents, or custom translucent tones mixed to flatter your skin undertone.',
           includes: ['Gentle soak-off if required', 'Custom tone blending', 'Bespoke minimalist art detail'],
@@ -321,7 +381,7 @@ export const SALON_CONFIG = {
           id: 'restorative-stone-pedicure',
           name: 'Restorative Warm Stone Pedicure',
           duration: '65 min',
-          examplePrice: '₹1,500',
+          examplePrice: '',
           summary:
             'Unhurried foot care featuring a warm aromatic soak, gentle callus smoothing, lower-leg tension massage with warm basalt stones, and pristine polish.',
           includes: ['Aromatic mineral foot bath', 'Warm stone calf massage', 'Cuticle oil & polish finish'],
@@ -330,7 +390,7 @@ export const SALON_CONFIG = {
     },
     {
       id: 'makeup',
-      index: '03',
+      index: '04',
       title: 'Professional and bridal makeup',
       shortLabel: 'Makeup & Bridal',
       subtitle: 'Skin-first complexion artistry for weddings, editorials, and intimate occasions.',
@@ -346,7 +406,7 @@ export const SALON_CONFIG = {
           id: 'bridal-bespoke-preview',
           name: 'Bridal Beauty Consultation & Preview',
           duration: '90 min',
-          examplePrice: '₹8,500',
+          examplePrice: '',
           summary:
             'A collaborative session exploring your dress, lighting, and personal style to design a timeless bridal complexion and eye look tailored exclusively for you.',
           includes: ['Mini hydrating skin prep', 'Custom shade charting', 'Wear-test notes & touch-up kit guide'],
@@ -355,7 +415,7 @@ export const SALON_CONFIG = {
           id: 'wedding-day-application',
           name: 'Wedding Day Bespoke Artistry',
           duration: '75 min',
-          examplePrice: '₹15,000',
+          examplePrice: '',
           summary:
             'Calm, unhurried wedding morning skin preparation and makeup application in our private suite or at your chosen venue by arrangement.',
           includes: ['Cooling eye & lip prep', 'Long-wear skin-first finish', 'Complimentary lip touch-up vial'],
@@ -364,7 +424,7 @@ export const SALON_CONFIG = {
           id: 'evening-editorial-makeup',
           name: 'Occasion & Editorial Makeup',
           duration: '60 min',
-          examplePrice: '₹5,500',
+          examplePrice: '',
           summary:
             'Refined, camera-ready makeup for events, portraits, or gala evenings—balancing softly sculpted structure with effortless freshness.',
           includes: ['Express lymphatic skin prep', 'Individual lash placement (optional)', 'Custom complexion finish'],
@@ -373,7 +433,7 @@ export const SALON_CONFIG = {
     },
     {
       id: 'consultations',
-      index: '04',
+      index: '05',
       title: 'Skincare consultations and treatments',
       shortLabel: 'Consultations',
       subtitle: 'Thoughtful routine editing, ingredient clarity, and seasonal skin planning.',
@@ -389,7 +449,7 @@ export const SALON_CONFIG = {
           id: 'holistic-skin-consultation',
           name: 'One-on-One Skincare Edit & Consultation',
           duration: '45 min',
-          examplePrice: '₹999',
+          examplePrice: '',
           summary:
             'Bring your current skincare bag for an honest, ingredient-by-ingredient review. Leave with a simplified morning and evening ritual plan tailored to your skin.',
           includes: ['Current product audit', 'Written seasonal routine card', 'Redeemable toward any facial ritual on the day'],
@@ -398,7 +458,7 @@ export const SALON_CONFIG = {
           id: 'consultation-plus-custom-facial',
           name: 'First Visit: Consultation + Bespoke Facial',
           duration: '90 min',
-          examplePrice: '₹2,999',
+          examplePrice: '',
           summary:
             'Our recommended introduction to NOVA—combining a 25-minute in-depth consultation with a 65-minute tailored facial treatment.',
           includes: ['Comprehensive skin & lifestyle intake', '65-min customized facial', 'Follow-up home ritual notes'],
@@ -407,7 +467,7 @@ export const SALON_CONFIG = {
           id: 'bridal-skin-journey-plan',
           name: 'Pre-Event & Bridal Skin Preparation Plan',
           duration: '60 min',
-          examplePrice: '₹1,999',
+          examplePrice: '',
           summary:
             'A structured 3-to-6-month calendar of gentle facials, nail care, and home rituals leading up to a wedding or milestone occasion.',
           includes: ['Timeline scheduling', 'Express hydrating treatment', 'Home care simplicity guide'],
@@ -462,6 +522,44 @@ export const SALON_CONFIG = {
         detail: 'Generous buffer time between appointments so you never feel rushed at reception.',
       },
     ],
+    interiorGallery: [
+      {
+        id: 'lounge',
+        index: '01',
+        title: 'Main Styling Island',
+        detail: 'Bespoke double-sided styling stations beneath our crescent crystal chandelier.',
+        src: '/images/salon-styling-lounge.jpg',
+        alt: 'Main styling island with quilted camel chairs, fresh florals, and crystal chandelier at NOVA Lucknow',
+        focalPoint: 'center 55%',
+      },
+      {
+        id: 'wash-suite',
+        index: '02',
+        title: 'Hair Spa & Wash Lounge',
+        detail: 'Deep-recline camel leather wash suite paired with mist hydration and botanical formulas.',
+        src: '/images/salon-wash-suite.jpg',
+        alt: 'Reclining camel leather wash lounge with mist processor and backlit shelf at NOVA Lucknow',
+        focalPoint: 'center center',
+      },
+      {
+        id: 'pedicure-suite',
+        index: '03',
+        title: 'Private Pedicure Throne',
+        detail: 'Cushioned foot-ritual suite designed for unhurried nail and spa care.',
+        src: '/images/salon-pedicure-suite.jpg',
+        alt: 'Quilted camel pedicure suite with foot spa basin and towel niche at NOVA Lucknow',
+        focalPoint: 'center 52%',
+      },
+      {
+        id: 'chandelier',
+        index: '04',
+        title: 'Signature Cove & Chandelier',
+        detail: 'Warm ambient lighting and fluted timber panels across Kingship by Kahlon.',
+        src: '/images/salon-chandelier.jpg',
+        alt: 'Warm crystal chandelier inside sculpted blue crescent cove ceiling at NOVA Lucknow',
+        focalPoint: 'center center',
+      },
+    ],
     team: [
       {
         id: 'member-1',
@@ -470,7 +568,7 @@ export const SALON_CONFIG = {
         specialty: 'Bespoke Skin Architecture & Bridal Artistry',
         bio: 'Founder & Owner of NOVA Unisex Salon. Leads private consultations, barrier-first skincare rituals, and bespoke bridal direction with calm, unhurried precision at Kingship by Kahlon in Lucknow.',
         image: '/images/founder-owner-portrait.jpg',
-        alt: 'Editorial portrait of Hershita, Founder and Owner of NOVA Unisex Salon',
+        alt: 'Editorial portrait of Harshita, Founder and Owner of NOVA Unisex Salon',
         isPlaceholder: false,
       },
     ] satisfies TeamMember[],
@@ -482,8 +580,8 @@ export const SALON_CONFIG = {
     addressLine2: 'Sector 16, Vrindavan Colony, Lucknow, Uttar Pradesh 226029',
     directionsUrl: 'https://www.google.com/maps/place/Nova+Unisex+Salon+%26+Makeup+Studio/@26.7504532,80.9539723,19z/data=!4m6!3m5!1s0x399bfb002f5ba615:0xf862f22ac3bd16b4!8m2!3d26.7504532!4d80.9539723!16s%2Fg%2F11z_gsgz1h',
     email: 'info@novasalonlucknow.in',
-    phoneDisplay: '(+91) 72752 56535',
-    phoneHref: 'tel:+917275256535',
+    phoneDisplay: '(+91) 91963 55139',
+    phoneHref: 'tel:+919196355139',
     hours: [
       { days: 'Mo', time: '10:00AM - 9:00PM' },
       { days: 'Tu', time: '10:00AM - 9:00PM' },
@@ -495,39 +593,7 @@ export const SALON_CONFIG = {
     ],
     socials: [
       { label: 'Instagram', url: 'https://www.instagram.com/nova.unisexsalon8866?jplx=MXBtdTUweHdtMjJrdw==' },
-      { label: 'WhatsApp', url: 'https://wa.me/917275256535?text=Hello%20NOVA%20Sanctuary%2C%20I%20would%20like%20to%20connect%20with%20your%20reception.' },
+      { label: 'WhatsApp', url: 'https://wa.me/919196355139?text=Hello%20NOVA%20Sanctuary%2C%20I%20would%20like%20to%20connect%20with%20your%20reception.' },
     ],
-  },
-
-  integrations: {
-    // Google Sheets Webhook: every booking & VIP lead is automatically appended to owner's Google Sheet
-    googleSheetsWebhookUrl:
-      (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_GOOGLE_SHEETS_WEBHOOK_URL) || '',
-    // Airtable CRM direct integration (Token + Base)
-    airtable: {
-      token:
-        (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_TOKEN) ||
-        (typeof process !== 'undefined' && process.env ? process.env.VITE_AIRTABLE_TOKEN : '') ||
-        '',
-      baseId:
-        (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_BASE_ID) ||
-        (typeof process !== 'undefined' && process.env ? process.env.VITE_AIRTABLE_BASE_ID : '') ||
-        'appy0KzWMlpXE4TNN',
-      bookingsTableId:
-        (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_BOOKINGS_TABLE_ID) ||
-        (typeof process !== 'undefined' && process.env ? process.env.VITE_AIRTABLE_BOOKINGS_TABLE_ID : '') ||
-        'tblzJVBkuxP6xSINF',
-      vipTableId:
-        (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_VIP_TABLE_ID) ||
-        (typeof process !== 'undefined' && process.env ? process.env.VITE_AIRTABLE_VIP_TABLE_ID : '') ||
-        'tblGXJsK7tQWqf0kP',
-      settingsTableId:
-        (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_SETTINGS_TABLE_ID) ||
-        (typeof process !== 'undefined' && process.env ? process.env.VITE_AIRTABLE_SETTINGS_TABLE_ID : '') ||
-        'tblFhgDOcFoqyKjAT',
-    },
-    // Optional Airtable Webhook URL
-    airtableWebhookUrl:
-      (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_WEBHOOK_URL) || '',
   },
 };

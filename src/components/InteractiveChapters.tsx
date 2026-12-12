@@ -63,41 +63,27 @@ export const InteractiveChapters: React.FC<InteractiveChaptersProps> = ({
       return;
     }
 
-    // Immediate visual tween when not driven by desktop scroll scrub
+    // Mobile & tablet (< 1024px): keep all chapter media crisp (never veil under opaque cream) and animate the horizon bar
     if (sectionRef.current) {
       const panels = sectionRef.current.querySelectorAll<HTMLElement>('.chapter-panel');
-      panels.forEach((panel, idx) => {
-        const isTarget = idx + 1 === clamped;
+      panels.forEach((panel) => {
         const veil = panel.querySelector<HTMLElement>('.chapter-veil');
         const mediaInner = panel.querySelector<HTMLElement>('.chapter-media-inner');
         const copy = panel.querySelector<HTMLElement>('.chapter-copy');
 
         if (veil) {
-          gsap.to(veil, {
-            opacity: isTarget ? 0 : 0.82,
-            duration: 0.55,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
+          gsap.set(veil, { opacity: 0 });
         }
         if (mediaInner) {
-          gsap.to(mediaInner, {
-            scale: isTarget ? 1 : 1.06,
-            clipPath: isTarget
-              ? 'inset(0% 0% 0% 0%)'
-              : 'inset(2.5% 1.5% 2.5% 1.5%)',
-            duration: 0.65,
-            ease: 'power2.out',
-            overwrite: 'auto',
+          gsap.set(mediaInner, {
+            scale: 1,
+            clipPath: 'inset(0% 0% 0% 0%)',
           });
         }
         if (copy) {
-          gsap.to(copy, {
-            opacity: isTarget ? 1 : 0.2,
-            y: isTarget ? 0 : 10,
-            duration: 0.55,
-            ease: 'power2.out',
-            overwrite: 'auto',
+          gsap.set(copy, {
+            opacity: 1,
+            y: 0,
           });
         }
       });
@@ -105,7 +91,7 @@ export const InteractiveChapters: React.FC<InteractiveChaptersProps> = ({
       if (progressBarRef.current) {
         gsap.to(progressBarRef.current, {
           xPercent: (clamped - 1) * 100,
-          duration: 0.55,
+          duration: 0.45,
           ease: 'power3.out',
           overwrite: 'auto',
         });
@@ -113,7 +99,7 @@ export const InteractiveChapters: React.FC<InteractiveChaptersProps> = ({
       if (progressFillRef.current) {
         gsap.to(progressFillRef.current, {
           scaleX: clamped / chapters.length,
-          duration: 0.55,
+          duration: 0.45,
           ease: 'power3.out',
           overwrite: 'auto',
         });
@@ -368,22 +354,25 @@ export const InteractiveChapters: React.FC<InteractiveChaptersProps> = ({
         if (portalsStageRef.current) {
           gsap.set(portalsStageRef.current, { clearProps: 'all' });
         }
+        gsap.set('.chapter-veil', { opacity: 0 });
+        gsap.set('.chapter-media-inner', { clearProps: 'all', scale: 1, clipPath: 'inset(0% 0% 0% 0%)' });
+        gsap.set('.chapter-copy', { clearProps: 'all', opacity: 1, y: 0 });
         gsap.set('.portal-card, .portal-img', { clearProps: 'all' });
 
-        // Smooth scroll-triggered entrance for the Concerns / Treatments portals on mobile
+        // Gentle one-shot entrance for the Concerns / Treatments portals on mobile without hiding them on reverse scroll
         if (portalsStageRef.current) {
           gsap.fromTo(
             portalsStageRef.current,
-            { y: 32, opacity: 0 },
+            { y: 18, opacity: 0.9 },
             {
               y: 0,
               opacity: 1,
-              duration: 0.8,
+              duration: 0.65,
               ease: 'power2.out',
               scrollTrigger: {
                 trigger: portalsStageRef.current,
-                start: 'top 85%',
-                toggleActions: 'play none none reverse',
+                start: 'top 92%',
+                once: true,
               },
             }
           );
@@ -433,38 +422,40 @@ export const InteractiveChapters: React.FC<InteractiveChaptersProps> = ({
           <div className="mx-auto max-w-[1440px]">
             {/* Odyssée-Style Horizon Header Bar with Dynamic 01 / 04 Counter & Scrubbed Progress Line */}
             <div className="relative pb-3.5 border-b border-[#18224B]/15">
-              <div className="grid grid-cols-2 md:grid-cols-12 items-center text-[11px] uppercase tracking-[0.12em] text-[#18224B]">
-                <div
-                  aria-live="polite"
-                  aria-atomic="true"
-                  data-testid="chapter-counter"
-                  className="md:col-span-2 font-mono-tabular flex items-center gap-1.5"
-                >
-                  <span>{counter.paddedCurrent}</span>
-                  <span className="opacity-50">/</span>
-                  <span>{counter.paddedTotal}</span>
+              <div className="flex flex-wrap items-center justify-between gap-y-2.5 md:grid md:grid-cols-12 text-[11px] uppercase tracking-[0.12em] text-[#18224B]">
+                <div className="flex items-center gap-4 md:contents">
+                  <div
+                    aria-live="polite"
+                    aria-atomic="true"
+                    data-testid="chapter-counter"
+                    className="md:col-span-2 font-mono-tabular flex items-center gap-1.5"
+                  >
+                    <span>{counter.paddedCurrent}</span>
+                    <span className="opacity-50">/</span>
+                    <span>{counter.paddedTotal}</span>
+                  </div>
+
+                  <h2
+                    id="why-nova-heading"
+                    className="md:col-span-7 font-basel text-[11px] font-normal uppercase tracking-[0.12em] text-[#18224B]"
+                  >
+                    Why <span className="font-brand text-[13px] tracking-[0.06em]">NOVA</span>?
+                  </h2>
                 </div>
 
-                <h2
-                  id="why-nova-heading"
-                  className="md:col-span-7 font-basel text-[11px] font-normal uppercase tracking-[0.12em] text-[#18224B]"
-                >
-                  Why <span className="font-brand text-[13px] tracking-[0.06em]">NOVA</span>?
-                </h2>
-
-                <div className="col-span-2 md:col-span-3 flex justify-end items-center gap-3 mt-2 md:mt-0">
+                <div className="w-full sm:w-auto md:w-auto md:col-span-3 flex justify-between sm:justify-end items-center gap-2">
                   {/* Mobile Chapter Quick-Select Buttons */}
-                  <div className="flex lg:hidden items-center gap-1.5 mr-2">
+                  <div className="flex lg:hidden items-center gap-1">
                     {chapters.map((ch) => (
                       <button
                         key={ch.id}
                         type="button"
                         onClick={() => handleSelectChapter(ch.index)}
                         aria-label={`Select slide ${ch.index}`}
-                        className={`cursor-pointer px-2 py-0.5 text-[10px] font-mono-tabular transition-colors ${
+                        className={`cursor-pointer min-h-[30px] min-w-[30px] px-2 py-1 text-[10px] font-mono-tabular transition-colors ${
                           activeIndex === ch.index
                             ? 'bg-[#18224B] text-[#FBF9F5]'
-                            : 'text-[#18224B]/55 hover:text-[#18224B]'
+                            : 'text-[#18224B]/60 hover:text-[#18224B]'
                         }`}
                       >
                         0{ch.index}
@@ -472,22 +463,24 @@ export const InteractiveChapters: React.FC<InteractiveChaptersProps> = ({
                     ))}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleStep('prev')}
-                    aria-label="Previous chapter"
-                    className="cursor-pointer px-1.5 py-0.5 text-xs text-[#18224B]/60 hover:text-[#18224B] transition-colors"
-                  >
-                    ←
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleStep('next')}
-                    aria-label="Next chapter"
-                    className="cursor-pointer px-1.5 py-0.5 text-xs text-[#18224B]/60 hover:text-[#18224B] transition-colors"
-                  >
-                    →
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleStep('prev')}
+                      aria-label="Previous chapter"
+                      className="cursor-pointer min-h-[30px] min-w-[30px] px-1.5 py-1 text-xs text-[#18224B]/70 hover:text-[#18224B] transition-colors"
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStep('next')}
+                      aria-label="Next chapter"
+                      className="cursor-pointer min-h-[30px] min-w-[30px] px-1.5 py-1 text-xs text-[#18224B]/70 hover:text-[#18224B] transition-colors"
+                    >
+                      →
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -506,7 +499,7 @@ export const InteractiveChapters: React.FC<InteractiveChaptersProps> = ({
             </div>
 
             {/* 4-Column Edge-to-Edge Horizontal Video & Editorial Strip */}
-            <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-10 sm:gap-x-0">
+            <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-8 sm:gap-6 lg:gap-0">
               {chapters.map((chapter) => {
                 const isActive = chapter.index === activeIndex;
                 return (
@@ -525,27 +518,27 @@ export const InteractiveChapters: React.FC<InteractiveChaptersProps> = ({
                         <div className="chapter-media-inner h-full w-full will-change-transform">
                           <MediaSlot
                             media={chapter.media}
-                            priority={true}
+                            priority={chapter.index === 1}
                             subtleMotion={false}
                             className="h-full w-full"
                           />
                         </div>
 
-                        {/* Soft warm-alabaster veil controlled by GSAP ScrollTrigger */}
+                        {/* Soft warm-alabaster veil controlled by GSAP ScrollTrigger on desktop; stays open on mobile */}
                         <div
                           aria-hidden="true"
-                          className="chapter-veil pointer-events-none absolute inset-0 bg-[#FBF9F5] will-change-opacity"
+                          className="chapter-veil pointer-events-none absolute inset-0 bg-[#FBF9F5] opacity-0 lg:opacity-100 will-change-opacity"
                         />
                       </div>
 
                       {/* Below-Video Editorial Index & Copy: (1). on left, Heading + Paragraph on right */}
-                      <div className="chapter-copy mt-5 grid grid-cols-[44px_1fr] pr-6 lg:pr-10 will-change-transform">
+                      <div className="chapter-copy mt-4 lg:mt-5 grid grid-cols-[40px_1fr] sm:grid-cols-[44px_1fr] pr-2 lg:pr-10 will-change-transform">
                         <div className="font-serif-editorial text-lg font-light text-[#18224B]">
                           <span>{chapter.number}</span>
                           {isActive && <span className="sr-only"> Active Chapter</span>}
                         </div>
 
-                        <div className="space-y-3">
+                        <div className="space-y-2.5 lg:space-y-3">
                           <h3 className="font-serif-editorial text-xl md:text-[1.45rem] font-light leading-snug tracking-[-0.022em] text-[#18224B]">
                             {chapter.title}
                           </h3>
@@ -566,25 +559,25 @@ export const InteractiveChapters: React.FC<InteractiveChaptersProps> = ({
         <section
           ref={portalsStageRef}
           aria-label="Concerns and Treatments Portals"
-          className={`w-full px-5 md:px-8 pb-20 md:pb-28 lg:pb-0 lg:absolute lg:inset-0 lg:z-20 lg:flex lg:items-center bg-[#FBF9F5]/0 will-change-transform ${
+          className={`w-full px-5 md:px-8 pb-16 md:pb-24 lg:pb-0 lg:absolute lg:inset-0 lg:z-20 lg:flex lg:items-center bg-[#FBF9F5]/0 will-change-transform ${
             portalsInteractive ? 'pointer-events-auto' : 'lg:pointer-events-none'
           }`}
         >
-          <div className="mx-auto w-full max-w-[1440px] grid grid-cols-1 md:grid-cols-2 gap-0">
+          <div className="mx-auto w-full max-w-[1440px] grid grid-cols-2 gap-0">
             {/* Left Portal: SKIN CONCERNS */}
             <button
               type="button"
               onClick={handleConcernsClick}
-              className="portal-card group cursor-pointer relative aspect-[4/4.3] lg:max-h-[82vh] w-full overflow-hidden bg-[#737B92] text-center focus-visible:outline-2 focus-visible:outline-[#18224B] will-change-transform"
+              className="portal-card group cursor-pointer relative aspect-[3/3.8] md:aspect-[4/4.3] lg:max-h-[82vh] w-full overflow-hidden bg-[#5C6684] text-center focus-visible:outline-2 focus-visible:outline-[#18224B] will-change-transform"
             >
               <img
                 src="/images/chapter-2-tailored.jpg"
                 alt="Skin concerns and bespoke consultations"
-                className="portal-img h-full w-full object-cover grayscale contrast-90 mix-blend-luminosity opacity-55 group-hover:mix-blend-normal group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700 will-change-transform"
+                className="portal-img h-full w-full object-cover grayscale contrast-95 mix-blend-luminosity opacity-65 group-hover:mix-blend-normal group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700 will-change-transform"
               />
-              <div className="pointer-events-none absolute inset-0 bg-[#5C6684]/45 group-hover:opacity-15 transition-opacity duration-700" />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="font-basel text-[11px] uppercase tracking-[0.16em] text-[#FBF9F5] drop-shadow">
+              <div className="pointer-events-none absolute inset-0 bg-[#3B4666]/55 md:bg-[#5C6684]/45 group-hover:opacity-15 transition-opacity duration-700" />
+              <div className="absolute inset-0 flex items-center justify-center px-2">
+                <span className="font-basel text-[10.5px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#FBF9F5] drop-shadow-[0_2px_10px_rgba(12,16,24,0.8)]">
                   Concerns
                 </span>
               </div>
@@ -594,16 +587,16 @@ export const InteractiveChapters: React.FC<InteractiveChaptersProps> = ({
             <button
               type="button"
               onClick={handleTreatmentsClick}
-              className="portal-card group cursor-pointer relative aspect-[4/4.3] lg:max-h-[82vh] w-full overflow-hidden bg-[#515B75] text-center focus-visible:outline-2 focus-visible:outline-[#18224B] will-change-transform"
+              className="portal-card group cursor-pointer relative aspect-[3/3.8] md:aspect-[4/4.3] lg:max-h-[82vh] w-full overflow-hidden bg-[#46516E] text-center focus-visible:outline-2 focus-visible:outline-[#18224B] will-change-transform"
             >
               <img
                 src="/images/service-makeup.jpg"
                 alt="Treatments and aesthetic artistry"
                 className="portal-img h-full w-full object-cover grayscale contrast-105 mix-blend-luminosity opacity-75 group-hover:mix-blend-normal group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700 will-change-transform"
               />
-              <div className="pointer-events-none absolute inset-0 bg-[#3B4666]/45 group-hover:opacity-15 transition-opacity duration-700" />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="font-basel text-[11px] uppercase tracking-[0.16em] text-[#FBF9F5] drop-shadow">
+              <div className="pointer-events-none absolute inset-0 bg-[#2C3654]/55 md:bg-[#3B4666]/45 group-hover:opacity-15 transition-opacity duration-700" />
+              <div className="absolute inset-0 flex items-center justify-center px-2">
+                <span className="font-basel text-[10.5px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#FBF9F5] drop-shadow-[0_2px_10px_rgba(12,16,24,0.8)]">
                   Treatments
                 </span>
               </div>

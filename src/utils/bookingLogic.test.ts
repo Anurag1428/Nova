@@ -125,7 +125,14 @@ test('SALON_CONFIG uses NOVA brand exclusively without legacy Maison Aura refere
   const { SALON_CONFIG } = await import('../data/salonData');
   assert.equal(SALON_CONFIG.brand.name, 'NOVA');
   assert.equal(SALON_CONFIG.about.team[0].name, 'Nova');
+  assert.equal(SALON_CONFIG.treatmentCategories.length, 5);
   assert.equal(SALON_CONFIG.treatmentCategories[0].rituals[0].name, 'O3+ Professional Facial');
+  assert.equal(SALON_CONFIG.treatmentCategories[1].id, 'hair');
+  for (const category of SALON_CONFIG.treatmentCategories) {
+    for (const ritual of category.rituals) {
+      assert.equal(ritual.examplePrice, '');
+    }
+  }
   assert.equal(/maison\s+aura/i.test(JSON.stringify(SALON_CONFIG)), false);
 });
 
@@ -182,7 +189,7 @@ test('generateWhatsAppBookingUrl and generateEmailBookingUrl format direct salon
   });
 
   const waUrl = generateWhatsAppBookingUrl(booking);
-  assert.ok(waUrl.startsWith('https://wa.me/917275256535?text='));
+  assert.ok(waUrl.startsWith('https://wa.me/919196355139?text='));
   assert.ok(waUrl.includes('Priya%20Sharma'));
   assert.ok(waUrl.includes('O3%2B%20Professional%20Facial'));
 
@@ -195,13 +202,14 @@ test('generateWhatsAppBookingUrl and generateEmailBookingUrl format direct salon
   assert.ok(messageText.includes('Priya Sharma'));
   assert.ok(messageText.includes('Sensitive skin · Bridal timeline'));
   assert.ok(messageText.includes('Kingship by Kahlon'));
+  assert.equal(messageText.includes(' · )'), false);
 
   const webUrl = generateWhatsAppWebUrl(booking);
-  assert.ok(webUrl.startsWith('https://web.whatsapp.com/send?phone=917275256535&text='));
+  assert.ok(webUrl.startsWith('https://web.whatsapp.com/send?phone=919196355139&text='));
   assert.ok(webUrl.includes('Priya%20Sharma'));
 
   const appUrl = generateWhatsAppDesktopAppUrl(booking);
-  assert.ok(appUrl.startsWith('whatsapp://send?phone=917275256535&text='));
+  assert.ok(appUrl.startsWith('whatsapp://send?phone=919196355139&text='));
   assert.ok(appUrl.includes('Priya%20Sharma'));
 
   const deviceUrl = getWhatsAppUrlForDevice(booking);

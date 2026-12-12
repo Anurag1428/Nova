@@ -3,10 +3,9 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SALON_CONFIG } from '../data/salonData';
 import { NavHoverLink } from './NavHoverLink';
-import aboutLoungeHeroImg from '../assets/images/about_lounge_hero_1795344838653.jpg';
-import aboutHydrangeaInsetImg from '../assets/images/about_hydrangea_inset_1795344837528.jpg';
-import aboutOwnerPortraitImg from '../assets/images/owner_portrait_studio_blazer.jpg';
-import aboutConsultationBwImg from '../assets/images/about_consultation_bw_1795344839589.jpg';
+import aboutHydrangeaInsetImg from '../assets/images/about_hydrangea_inset_1795344837528.webp';
+import aboutOwnerPortraitImg from '../assets/images/owner_portrait_studio_blazer.webp';
+import aboutConsultationBwImg from '../assets/images/about_consultation_bw_1795344839589.webp';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -88,39 +87,39 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         data-testid="about-hero-section"
         aria-labelledby="about-hero-heading"
         className={`relative w-full overflow-hidden bg-[#B8ADA1] text-[#FBF9F5] ${
-          isFullPage ? 'min-h-[100svh] h-screen max-h-[1040px]' : 'min-h-[82vh]'
+          isFullPage ? 'min-h-[100svh] lg:h-screen lg:max-h-[1040px]' : 'min-h-[82vh]'
         }`}
       >
         {/* Full-bleed lounge interior photograph */}
         <img
           ref={heroBgRef}
-          src={aboutLoungeHeroImg}
-          alt="Sunlit NOVA Unisex Salon reception lounge with sheer linen curtains and warm camel boucle sofa"
+          src="/images/salon-styling-lounge.jpg"
+          alt="NOVA Unisex Salon main styling lounge with crescent crystal chandelier and camel quilted chairs in Lucknow"
           referrerPolicy="no-referrer"
-          className="absolute inset-0 h-full w-full object-cover object-[center_58%] will-change-transform select-none"
+          className="absolute inset-0 h-full w-full object-cover object-[center_52%] will-change-transform select-none"
         />
 
         {/* Measured neutral veil for crisp white typography over sunlit linen curtains */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1A1815]/36 via-[#1A1815]/14 to-[#1A1815]/42"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1A1815]/50 via-[#1A1815]/28 to-[#1A1815]/55 lg:from-[#1A1815]/36 lg:via-[#1A1815]/14 lg:to-[#1A1815]/42"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_56%,rgba(20,18,16,0.22)_0%,transparent_64%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_56%,rgba(20,18,16,0.28)_0%,transparent_64%)]"
         />
 
         {/* Hero Composition Grid */}
-        <div className="relative z-10 mx-auto h-full max-w-[1440px] px-5 sm:px-6 md:px-10 pt-24 pb-10 md:py-0 flex flex-col justify-between lg:block">
+        <div className="relative z-10 mx-auto h-full min-h-[inherit] max-w-[1440px] px-5 sm:px-6 md:px-10 pt-24 pb-16 sm:pb-12 md:py-0 flex flex-col justify-between lg:block">
           {/* Split Horizon Serif Headline: "Evolving" (far left) — "with you." (center-right beside inset) */}
           <h1
             id="about-hero-heading"
             className="lg:absolute lg:inset-x-10 lg:top-[52%] lg:-translate-y-1/2 grid grid-cols-1 lg:grid-cols-12 items-baseline gap-y-1"
           >
-            <span className="lg:col-start-1 lg:col-span-5 font-serif-editorial text-[2.6rem] sm:text-[3.2rem] lg:text-[3.55rem] font-light leading-none tracking-[-0.028em] text-[#FBF9F5] drop-shadow-[0_2px_16px_rgba(18,22,32,0.34)]">
-              {about.heroTitleLeft}
+            <span className="lg:col-start-1 lg:col-span-5 font-serif-editorial text-[2.5rem] sm:text-[3.2rem] lg:text-[3.55rem] font-light leading-none tracking-[-0.028em] text-[#FBF9F5] drop-shadow-[0_2px_18px_rgba(18,22,32,0.55)]">
+              {about.heroTitleLeft}{' '}
             </span>
-            <span className="lg:col-start-7 lg:col-span-3 font-serif-editorial text-[2.6rem] sm:text-[3.2rem] lg:text-[3.55rem] font-light leading-none tracking-[-0.028em] text-[#FBF9F5] drop-shadow-[0_2px_16px_rgba(18,22,32,0.34)]">
+            <span className="lg:col-start-7 lg:col-span-3 font-serif-editorial text-[2.5rem] sm:text-[3.2rem] lg:text-[3.55rem] font-light leading-none tracking-[-0.028em] text-[#FBF9F5] drop-shadow-[0_2px_18px_rgba(18,22,32,0.55)]">
               {about.heroTitleRight}
             </span>
           </h1>
@@ -129,7 +128,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           <figure
             ref={heroInsetRef}
             data-testid="about-hero-inset"
-            className="mt-8 lg:mt-0 lg:absolute lg:right-10 lg:bottom-10 w-[235px] sm:w-[270px] lg:w-[295px] xl:w-[320px] self-end lg:self-auto"
+            className="mt-6 lg:mt-0 lg:absolute lg:right-10 lg:bottom-10 w-[185px] sm:w-[255px] lg:w-[295px] xl:w-[320px] self-end lg:self-auto"
           >
             <div className="aspect-[3/3.65] w-full overflow-hidden bg-[#574F47] shadow-[0_18px_48px_rgba(16,14,12,0.24)]">
               <img
@@ -216,7 +215,9 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
             <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#EAE6DF] shadow-[0_12px_44px_rgba(24,34,75,0.06)]">
               <img
                 src={aboutOwnerPortraitImg}
-                alt="Editorial portrait of Hershita, Founder and Owner of NOVA Unisex Salon, seated in an ivory tailored blazer beside the sunlit sanctuary lounge"
+                alt="Editorial portrait of Harshita, Founder and Owner of NOVA Unisex Salon, seated in an ivory tailored blazer beside the sunlit sanctuary lounge"
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover object-center transition-transform duration-700 ease-out"
               />
@@ -231,6 +232,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                   <img
                     src={aboutConsultationBwImg}
                     alt="Monochrome editorial view of tailored hands sketching a bespoke beauty consultation dossier at NOVA"
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover object-[56%_92%] scale-[1.92] origin-[56%_88%] grayscale contrast-[1.08]"
                   />
@@ -241,7 +244,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
 
           {/* Far-Right Editorial Breathing Space + Quiet Founder Attribution at Lower Anchor */}
           <div className="lg:col-start-9 lg:col-span-4 flex flex-col justify-end lg:pl-10 xl:pl-14 pt-2 lg:pt-0 lg:pb-2">
-            <div className="max-w-[320px] space-y-4">
+            <div className="max-w-xl lg:max-w-[320px] space-y-4">
               <span className="font-basel block text-[10.5px] font-normal uppercase tracking-[0.06em] text-[#18224B]/70">
                 {about.founder.label}
               </span>
@@ -266,6 +269,56 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 />
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3B. INSIDE KINGSHIP BY KAHLON — REAL SALON SUITE GALLERY */}
+      <section
+        aria-label="Inside Kingship by Kahlon"
+        className="bg-[#FBF9F5] text-[#18224B] border-t border-[#18224B]/12 py-16 md:py-24 px-5 sm:px-6 md:px-10"
+      >
+        <div className="mx-auto max-w-[1440px]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-4 lg:gap-x-8 items-end mb-10 md:mb-12">
+            <div className="lg:col-span-3">
+              <span className="font-basel block text-[10.5px] font-normal uppercase tracking-[0.05em] text-[#18224B]/70">
+                The Physical Space
+              </span>
+            </div>
+            <div className="lg:col-span-9">
+              <h3 className="font-editorial text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] text-[#18224B]">
+                Inside NOVA, Kingship by Kahlon
+              </h3>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6 md:gap-8">
+            {SALON_CONFIG.about.interiorGallery.slice(1).map((space) => (
+              <figure key={space.id} className="group flex flex-col">
+                <div className="aspect-[4/4.3] w-full overflow-hidden bg-[#ECE7DF]">
+                  <img
+                    src={space.src}
+                    alt={space.alt}
+                    loading="lazy"
+                    style={{ objectPosition: space.focalPoint }}
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                </div>
+                <figcaption className="pt-3.5">
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-basel text-[10px] tracking-[0.06em] text-[#18224B]/45">
+                      ({space.index})
+                    </span>
+                    <span className="font-editorial text-[16px] text-[#18224B]">
+                      {space.title}
+                    </span>
+                  </div>
+                  <p className="font-basel mt-1.5 text-[12.5px] leading-[1.5] text-[#18224B]/70">
+                    {space.detail}
+                  </p>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </div>
       </section>
@@ -299,7 +352,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               ))}
             </div>
 
-            <div className="mt-14 pt-8 border-t border-[#18224B]/12 flex flex-wrap items-center justify-between gap-6 pl-3">
+            <div className="mt-14 pt-8 pb-6 sm:pb-0 border-t border-[#18224B]/12 flex flex-wrap items-center justify-between gap-6 pl-3">
               {onNavigateTreatments && (
                 <NavHoverLink
                   label="Explore Treatments"

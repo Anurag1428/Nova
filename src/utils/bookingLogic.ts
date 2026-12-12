@@ -178,7 +178,7 @@ export function createBookingRecord(
   const categoryTitle = matched ? matched.category.title : 'Bespoke Treatment';
   const ritualName = matched ? matched.ritual.name : 'Selected Ritual';
   const duration = matched ? matched.ritual.duration : '60 min';
-  const examplePrice = matched ? (matched.ritual.examplePrice || '') : 'Upon consultation';
+  const examplePrice = matched ? (matched.ritual.examplePrice || '') : '';
 
   // Deterministic, human-readable demo reference code
   const nameSeed = (input.clientName || 'NV').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 2).padEnd(2, 'N');
@@ -305,7 +305,7 @@ export function generateWhatsAppMessageText(booking: ConfirmedDemoBooking): stri
     ``,
     `• Guest: ${booking.clientName}`,
     `• Phone: ${booking.clientPhone}`,
-    `• Email: ${booking.clientEmail}`,
+    ...(booking.clientEmail ? [`• Email: ${booking.clientEmail}`] : []),
     `• Ritual: ${booking.ritualName} (${booking.duration}${booking.examplePrice ? ` · ${booking.examplePrice}` : ''})`,
     `• Preferred Date: ${booking.preferredDate}`,
     `• Time Window: ${booking.preferredTime}`,
@@ -329,7 +329,7 @@ export function generateWhatsAppMessageText(booking: ConfirmedDemoBooking): stri
  */
 export function getWhatsAppUrlForDevice(
   booking: ConfirmedDemoBooking,
-  targetPhone = '917275256535'
+  targetPhone = '919196355139'
 ): string {
   let cleanPhone = targetPhone.replace(/\D/g, '');
   if (cleanPhone.length === 10) {
@@ -338,9 +338,10 @@ export function getWhatsAppUrlForDevice(
   const text = generateWhatsAppMessageText(booking);
   const isMobile =
     typeof navigator !== 'undefined' &&
-    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+    (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
       navigator.userAgent
-    );
+    ) ||
+      (navigator.maxTouchPoints > 1 && typeof window !== 'undefined' && window.innerWidth <= 1024));
 
   if (isMobile) {
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
@@ -353,7 +354,7 @@ export function getWhatsAppUrlForDevice(
  */
 export function generateWhatsAppWebUrl(
   booking: ConfirmedDemoBooking,
-  targetPhone = '917275256535'
+  targetPhone = '919196355139'
 ): string {
   let cleanPhone = targetPhone.replace(/\D/g, '');
   if (cleanPhone.length === 10) {
@@ -368,7 +369,7 @@ export function generateWhatsAppWebUrl(
  */
 export function generateWhatsAppDesktopAppUrl(
   booking: ConfirmedDemoBooking,
-  targetPhone = '917275256535'
+  targetPhone = '919196355139'
 ): string {
   let cleanPhone = targetPhone.replace(/\D/g, '');
   if (cleanPhone.length === 10) {
@@ -380,11 +381,11 @@ export function generateWhatsAppDesktopAppUrl(
 
 /**
  * Builds a direct click-to-chat WhatsApp link targeting the salon reception number.
- * Default target: 917275256535 (testing reception number; Lucknow sanctuary).
+ * Default target: 919196355139 (NOVA Unisex Salon reception number; Lucknow sanctuary).
  */
 export function generateWhatsAppBookingUrl(
   booking: ConfirmedDemoBooking,
-  targetPhone = '917275256535'
+  targetPhone = '919196355139'
 ): string {
   let cleanPhone = targetPhone.replace(/\D/g, '');
   if (cleanPhone.length === 10) {
