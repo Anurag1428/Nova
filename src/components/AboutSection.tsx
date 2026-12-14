@@ -178,7 +178,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                   rel="noreferrer"
                   className="inline-block hover:opacity-65 transition-opacity"
                 >
-                  <span className="block">{contact.addressLine1}</span>
+                  <span className="block">{contact.addressLine1}</span>{' '}
                   <span className="block">{contact.addressLine2}</span>
                 </a>
               </address>
@@ -189,7 +189,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                   className="block w-fit hover:opacity-65 transition-opacity"
                 >
                   {contact.email}
-                </a>
+                </a>{' '}
                 <a
                   href={contact.phoneHref}
                   className="block w-fit font-mono-tabular hover:opacity-65 transition-opacity"

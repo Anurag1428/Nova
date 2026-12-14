@@ -13,8 +13,20 @@ function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function buildFallbackHeader(): string {
+  return `<header><nav aria-label="Primary Navigation"><a href="/">NOVA Salon Lucknow</a> · <a href="/treatments">Treatments &amp; Bridal Menu</a> · <a href="/about">Our Story &amp; Founder</a></nav></header>`;
+}
+
+function buildFallbackFooter(): string {
+  const { contact } = SALON_CONFIG;
+  return `<footer><p>${escapeHtml(contact.addressLine1)}, ${escapeHtml(contact.addressLine2)}</p><p>${escapeHtml(contact.email)} · ${escapeHtml(contact.phoneDisplay)} · Daily 10:00 AM – 9:00 PM</p></footer>`;
+}
+
 function buildFallbackBody(page: ActivePage): string {
-  const { brand, introduction, treatmentCategories, about, contact } = SALON_CONFIG;
+  const { brand, introduction, treatmentCategories, about } = SALON_CONFIG;
+  const headerHtml = buildFallbackHeader();
+  const footerHtml = buildFallbackFooter();
+  const ownerImageHtml = `<img src="${SITE_ORIGIN}/images/founder-owner-portrait.jpg" alt="Harshita — Founder and Owner of NOVA Unisex Salon &amp; Makeup Studio, Lucknow" width="600" height="800" />`;
 
   if (page === 'treatments') {
     const sections = treatmentCategories
@@ -29,14 +41,21 @@ function buildFallbackBody(page: ActivePage): string {
       })
       .join('');
 
-    return `<main style="background:#FBF9F5;color:#18224B;padding:48px 24px;max-width:960px;margin:0 auto;font-family:Georgia,serif;"><h1>Treatments &amp; Ritual Directory — NOVA Unisex Salon, Lucknow</h1><p>${escapeHtml(contact.addressLine1)}, ${escapeHtml(contact.addressLine2)} · ${escapeHtml(contact.phoneDisplay)}</p>${sections}</main>`;
+    return `<main style="background:#FBF9F5;color:#18224B;padding:48px 24px;max-width:960px;margin:0 auto;font-family:Georgia,serif;">${headerHtml}<h1>Treatments &amp; Ritual Directory — NOVA Unisex Salon, Lucknow</h1>${sections}${footerHtml}</main>`;
   }
 
   if (page === 'about') {
-    return `<main style="background:#FBF9F5;color:#18224B;padding:48px 24px;max-width:960px;margin:0 auto;font-family:Georgia,serif;"><h1>About NOVA Unisex Salon &amp; Makeup Studio — Harshita, Founder</h1><p>${escapeHtml(about.heroTitle)} ${escapeHtml(about.manifesto)}</p><p>${escapeHtml(about.founder.bio)}</p><p>${escapeHtml(contact.addressLine1)}, ${escapeHtml(contact.addressLine2)} · ${escapeHtml(contact.phoneDisplay)}</p></main>`;
+    return `<main style="background:#FBF9F5;color:#18224B;padding:48px 24px;max-width:960px;margin:0 auto;font-family:Georgia,serif;">${headerHtml}<h1>About NOVA Unisex Salon &amp; Makeup Studio — Harshita, Founder</h1>${ownerImageHtml}<p>${escapeHtml(about.heroTitle)} ${escapeHtml(about.manifesto)}</p><section><h2>Harshita — Founder &amp; Owner</h2><p>${escapeHtml(about.founder.bio)}</p></section>${footerHtml}</main>`;
   }
 
-  return `<main style="background:#121620;color:#FBF9F5;min-height:100vh;padding:48px 24px;font-family:Georgia,serif;"><h1>NOVA Unisex Salon &amp; Makeup Studio — Vrindavan Colony, Lucknow</h1><p>${escapeHtml(brand.heroHeadline)} ${escapeHtml(brand.heroSubhead)}</p><p>${escapeHtml(introduction.headline)}</p><p>${escapeHtml(contact.addressLine1)}, ${escapeHtml(contact.addressLine2)} · ${escapeHtml(contact.phoneDisplay)}</p></main>`;
+  const serviceHighlights = treatmentCategories
+    .map(
+      (cat) =>
+        `<li><a href="/treatments"><strong>${escapeHtml(cat.title)}</strong></a> — ${escapeHtml(cat.description)}</li>`
+    )
+    .join('');
+
+  return `<main style="background:#121620;color:#FBF9F5;min-height:100vh;padding:48px 24px;font-family:Georgia,serif;">${headerHtml}<h1>NOVA Salon Lucknow — NOVA Unisex Salon &amp; Makeup Studio, Vrindavan Colony</h1>${ownerImageHtml}<p>${escapeHtml(brand.heroHeadline)} ${escapeHtml(brand.heroSubhead)}</p><p>${escapeHtml(introduction.headline)}</p><section><h2>Explore Treatments &amp; Services in Lucknow</h2><ul>${serviceHighlights}</ul></section><section><h2>Founder &amp; Sanctuary</h2><p>${escapeHtml(about.founder.bio)}</p><p><a href="/about">Read The Sanctuary &amp; Founder Story</a></p></section>${footerHtml}</main>`;
 }
 
 function renderRouteHtml(templateHtml: string, page: ActivePage): string {
@@ -64,6 +83,14 @@ function renderRouteHtml(templateHtml: string, page: ActivePage): string {
     .replace(
       /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
       `<meta property="og:description" content="${escapeHtml(meta.description)}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:title" content="${escapeHtml(meta.title)}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`
     );
 
   const fallbackMarkup = buildFallbackBody(page);

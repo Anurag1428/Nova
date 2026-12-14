@@ -103,17 +103,22 @@ export function getPageMeta(page: ActivePage): PageMeta {
     case 'home':
     default:
       return {
-        title: 'NOVA Unisex Salon & Makeup Studio | Best Salon in Vrindavan Colony, Lucknow',
+        title: 'NOVA Unisex Salon Lucknow | Best Salon in Vrindavan Colony',
         description:
-          'NOVA Unisex Salon & Makeup Studio at Sector 16, Vrindavan Colony, Lucknow. Haircuts, Keratin & Hair Botox, men’s grooming, O3+, Kanpeki, Casmara & HydraBoost facials, and bridal makeup.',
+          'NOVA Salon Lucknow — NOVA Unisex Salon & Makeup Studio at Sector 16, Vrindavan Colony. Haircuts, Keratin & Hair Botox, men’s grooming, O3+, Kanpeki, Casmara & HydraBoost facials, and bridal makeup.',
       };
   }
 }
 
 const SITE_ORIGIN = 'https://novasalonlucknow.in';
 
+function setMetaContent(selector: string, content: string): void {
+  const el = document.querySelector<HTMLMetaElement>(selector);
+  if (el) el.content = content;
+}
+
 /**
- * Updates document.title, meta description, canonical URL, and OpenGraph tags dynamically.
+ * Updates document.title, meta description, canonical URL, and OpenGraph/Twitter tags dynamically.
  */
 export function updateDocumentMeta(page: ActivePage): void {
   if (typeof document === 'undefined') return;
@@ -138,14 +143,11 @@ export function updateDocumentMeta(page: ActivePage): void {
   }
   canonicalLink.href = canonicalUrl;
 
-  let ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
-  if (ogTitle) ogTitle.content = meta.title;
-
-  let ogDesc = document.querySelector<HTMLMetaElement>('meta[property="og:description"]');
-  if (ogDesc) ogDesc.content = meta.description;
-
-  let ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
-  if (ogUrl) ogUrl.content = canonicalUrl;
+  setMetaContent('meta[property="og:title"]', meta.title);
+  setMetaContent('meta[property="og:description"]', meta.description);
+  setMetaContent('meta[property="og:url"]', canonicalUrl);
+  setMetaContent('meta[name="twitter:title"]', meta.title);
+  setMetaContent('meta[name="twitter:description"]', meta.description);
 }
 
 /**
